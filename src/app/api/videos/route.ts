@@ -15,7 +15,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     await requireRole(VIDEO_ROLES);
-    return proxyToDjango(request, '/api/media_content/videos/');
+    return proxyToDjango(request, '/api/media/videos/');
   } catch (error: any) {
     if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

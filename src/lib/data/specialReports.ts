@@ -1,4 +1,4 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
 import { SpecialReport } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
@@ -19,8 +19,7 @@ function mapSpecialReport(s: any): SpecialReport {
 export async function getAllSpecialReports(): Promise<SpecialReport[]> {
   try {
     const data = await fetchApi<any>('/api/news/special-reports/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapSpecialReport);
+    return publishedRows<any>(data).map(mapSpecialReport);
   } catch (e) {
     return [];
   }
@@ -57,12 +56,6 @@ export async function getAllSpecialReportsForAdmin(token?: string): Promise<Admi
 }
 
 export async function getSpecialReportBySlug(slug: string): Promise<SpecialReport | undefined> {
-  try {
-    const data = await fetchApi<any>(`/api/news/special-reports/?slug=${slug}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    if (!rows.length) return undefined;
-    return mapSpecialReport(rows[0]);
-  } catch (e) {
-    return undefined;
-  }
+  const row = await fetchPublishedBySlug<any>("/api/news/special-reports/", slug);
+  return row && mapSpecialReport(row);
 }

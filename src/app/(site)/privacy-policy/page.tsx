@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 import { SITE } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy Policy",
+  description:
+    "What information The Top Interview collects, how it is used, and the choices you have.",
+  path: "/privacy-policy",
+});
 
 export default function PrivacyPolicyPage() {
   return (

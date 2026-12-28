@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { InterviewCard } from "@/components/cards/interview-card";
@@ -6,12 +7,12 @@ import { getAllInterviews, interviewCategories } from "@/lib/data/interviews";
 import { cn } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Interviews",
-  keywords: ["latest interviews India", "exclusive interviews", "political interviews India", "business interviews India", "celebrity interviews India", "video interviews India"],
-  alternates: { canonical: "/interviews" },
-  description: "The Top Interview — direct conversations with politicians, experts, entrepreneurs, students and everyday people.",
-};
+  description:
+    "Interviews on The Top Interview: direct conversations with politicians, officials, experts, entrepreneurs, students and everyday people.",
+  path: "/interviews",
+});
 
 export default async function InterviewsPage({
   searchParams,
@@ -26,17 +27,17 @@ export default async function InterviewsPage({
   return (
     <div className="py-8 sm:py-10">
       <Container>
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">
+        <span className="mb-2 block text-sm font-bold text-accent">
           {dict.home.topInterview.eyebrow}
         </span>
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">{dict.home.topInterview.title}</h1>
+        <h1 className="headline page-title">{dict.home.topInterview.title}</h1>
         <p className="mt-2 max-w-2xl text-muted">{dict.listingPages.interviews.intro}</p>
 
         <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-6">
           <Link
             href="/interviews"
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition",
+              "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
               !category ? "border-brand bg-brand text-white" : "border-border text-muted hover:border-brand hover:text-brand"
             )}
           >
@@ -47,7 +48,7 @@ export default async function InterviewsPage({
               key={c}
               href={{ pathname: "/interviews", query: { category: c } }}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition",
+                "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
                 category === c ? "border-brand bg-brand text-white" : "border-border text-muted hover:border-brand hover:text-brand"
               )}
             >

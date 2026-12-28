@@ -1,16 +1,19 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
+import { getCityRefs, getReporterRefs, resolveRef, type CityRef, type ReporterRef } from "@/lib/data/refs";
 import { GroundReport } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
-function mapGroundReport(g: any): GroundReport {
+function mapGroundReport(g: any, reporters: Map<string, ReporterRef>, cities: Map<string, CityRef>): GroundReport {
+  const city = resolveRef<CityRef>(g.city, cities);
+  const reporter = resolveRef<ReporterRef>(g.reporter, reporters);
   return {
     id: g.id,
     slug: g.slug,
     headline: g.headline,
-    location: g.locationLabel || g.city?.name || "",
-    state: g.city?.state?.name || "",
-    reporter: g.reporter?.slug || "",
-    reporterName: g.reporter?.name || "",
+    location: g.locationLabel || city?.name || "",
+    state: city?.state?.name || "",
+    reporter: reporter?.slug || "",
+    reporterName: reporter?.name || "",
     category: "Ground Reports",
     image: safeImageUrl(g.image),
     videoUrl: g.videoUrl ?? undefined,
@@ -24,11 +27,14 @@ function mapGroundReport(g: any): GroundReport {
   };
 }
 
+async function mapGroundReports(rows: any[]): Promise<GroundReport[]> {
+  const [reporters, cities] = await Promise.all([getReporterRefs(), getCityRefs()]);
+  return rows.map((row) => mapGroundReport(row, reporters, cities));
+}
+
 export async function getAllGroundReports(): Promise<GroundReport[]> {
   try {
-    const data = await fetchApi<any>('/api/news/ground-reports/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapGroundReport);
+    return await mapGroundReports(publishedRows<any>(await fetchApi<any>('/api/news/ground-reports/')));
   } catch (e) {
     return [];
   }
@@ -77,60 +83,25 @@ export async function getAllGroundReportsForAdmin(token?: string): Promise<Admin
 }
 
 export async function getGroundReportBySlug(slug: string): Promise<GroundReport | undefined> {
-  try {
-    const data = await fetchApi<any>(`/api/news/ground-reports/?slug=${slug}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    if (!rows.length) return undefined;
-    return mapGroundReport(rows[0]);
-  } catch (e) {
-    return undefined;
-  }
+  const row = await fetchPublishedBySlug<any>("/api/news/ground-reports/", slug);
+  return row && (await mapGroundReports([row]))[0];
 }
 
 export async function getLatestGroundReports(limit = 6): Promise<GroundReport[]> {
-  try {
-    const data = await fetchApi<any>('/api/news/ground-reports/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.slice(0, limit).map(mapGroundReport);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllGroundReports()).slice(0, limit);
 }
 
+// The API does not support filtering ground reports, so these filter here.
 export async function getGroundReportsByReporter(reporterSlug: string): Promise<GroundReport[]> {
-  try {
-    const data = await fetchApi<any>(`/api/news/ground-reports/?reporter__slug=${encodeURIComponent(reporterSlug)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapGroundReport);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllGroundReports()).filter((r) => r.reporter === reporterSlug);
 }
 
 export async function getGroundReportsByState(state: string): Promise<GroundReport[]> {
-  try {
-    const data = await fetchApi<any>(`/api/news/ground-reports/?city__state__name=${encodeURIComponent(state)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapGroundReport);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllGroundReports()).filter((r) => r.state === state);
 }
 
 export async function getRelatedGroundReports(current: GroundReport, limit = 3): Promise<GroundReport[]> {
-  try {
-    const data = await fetchApi<any>(`/api/news/ground-reports/?city__state__name=${encodeURIComponent(current.state)}`);
-    let rows = Array.isArray(data) ? data : data.results || [];
-    rows = rows.filter((r: any) => r.slug !== current.slug);
-    
-    if (rows.length > 0) return rows.slice(0, limit).map(mapGroundReport);
-
-    const fallbackData = await fetchApi<any>('/api/news/ground-reports/');
-    let fallbackRows = Array.isArray(fallbackData) ? fallbackData : fallbackData.results || [];
-    fallbackRows = fallbackRows.filter((r: any) => r.slug !== current.slug);
-    
-    return fallbackRows.slice(0, limit).map(mapGroundReport);
-  } catch (e) {
-    return [];
-  }
+  const others = (await getAllGroundReports()).filter((r) => r.slug !== current.slug);
+  const sameState = others.filter((r) => current.state && r.state === current.state);
+  return (sameState.length > 0 ? sameState : others).slice(0, limit);
 }

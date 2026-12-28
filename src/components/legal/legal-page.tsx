@@ -13,7 +13,7 @@ export function LegalPage({
   return (
     <div className="py-10 sm:py-14">
       <Container className="max-w-3xl">
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">{title}</h1>
+        <h1 className="headline page-title">{title}</h1>
         <p className="mt-2 text-sm text-muted">Last updated: {updated}</p>
         <div className="prose-tti mt-8 space-y-5 text-sm leading-relaxed text-foreground/90 [&_h2]:mt-8 [&_h2]:font-serif [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-foreground [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5">
           {children}

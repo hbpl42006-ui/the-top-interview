@@ -21,7 +21,7 @@ class ReporterSerializer(serializers.ModelSerializer):
         return obj.articles.count()
 
     def get_groundReportCount(self, obj):
-        return obj.ground_reports.count()
+        return obj.groundReports.count()
 
     def get_interviewCount(self, obj):
         return obj.interviews.count()

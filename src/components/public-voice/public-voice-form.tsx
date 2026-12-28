@@ -228,7 +228,7 @@ export function PublicVoiceForm({
         />
 
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">
+          <label className="mb-1.5 block text-sm font-bold text-muted">
             {d.category} <span className="text-brand">*</span>
           </label>
 
@@ -252,7 +252,7 @@ export function PublicVoiceForm({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">
+        <label className="mb-1.5 block text-sm font-bold text-muted">
           {d.description} <span className="text-brand">*</span>
         </label>
 
@@ -289,7 +289,7 @@ export function PublicVoiceForm({
                 {file.name}
               </p>
 
-              <p className="text-xs text-muted">
+              <p className="text-sm text-muted">
                 {(file.size / 1024 / 1024).toFixed(2)} MB
               </p>
             </div>
@@ -305,12 +305,12 @@ export function PublicVoiceForm({
           </div>
         )}
 
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 text-sm text-muted">
           JPEG, PNG, WebP or AVIF up to 5 MB. MP4 video up to 20 MB.
         </p>
       </div>
 
-      <label className="flex items-start gap-2 text-xs text-muted">
+      <label className="flex items-start gap-2 text-sm text-muted">
         <input
           type="checkbox"
           checked={consent}
@@ -342,7 +342,7 @@ export function PublicVoiceForm({
       <button
         type="submit"
         disabled={status === "loading"}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-brand py-3 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark disabled:opacity-60 sm:w-auto sm:px-8"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60 sm:w-auto sm:px-8"
       >
         {status === "loading" && (
           <Loader2 size={16} className="animate-spin" />
@@ -371,7 +371,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">
+      <label className="mb-1.5 block text-sm font-bold text-muted">
         {label}{" "}
         {required && <span className="text-brand">*</span>}
       </label>

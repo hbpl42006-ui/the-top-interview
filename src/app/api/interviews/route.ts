@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
     if (!guest_id && body.guest) {
       // Create guest in Django
-      const guestRes = await fetch(`${API_URL}/api/media_content/guests/`, {
+      const guestRes = await fetch(`${API_URL}/api/media/guests/`, {
         method: 'POST',
         headers,
         body: JSON.stringify(body.guest),
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
       if (!guestRes.ok) {
         // If guest already exists with this slug, we can try to fetch it
         if (guestRes.status === 400 && guestData.slug) {
-          const findRes = await fetch(`${API_URL}/api/media_content/guests/?slug=${body.guest.slug}`, { headers });
+          const findRes = await fetch(`${API_URL}/api/media/guests/?slug=${body.guest.slug}`, { headers });
           const findData = await findRes.json();
           if (findData.results && findData.results.length > 0) {
             guest_id = findData.results[0].id;
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(djangoBody)
     });
 
-    return proxyToDjango(mappedRequest, '/api/media_content/interviews/');
+    return proxyToDjango(mappedRequest, '/api/media/interviews/');
   } catch (error: any) {
     if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

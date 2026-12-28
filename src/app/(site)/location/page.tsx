@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { Container } from "@/components/ui/container";
@@ -6,20 +7,22 @@ import { getAllStates } from "@/lib/data/locations";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "News By Location",
-  description: "Browse ground reports, interviews and local news by state and city across India.",
-};
+  description:
+    "Browse ground reports, interviews and local news by state and city across India on The Top Interview.",
+  path: "/location",
+});
 
 export default async function LocationIndexPage() {
   const states = await getAllStates();
   return (
     <div className="py-8 sm:py-10">
       <Container>
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">
+        <span className="mb-2 block text-sm font-bold text-accent">
           Reporting Footprint
         </span>
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">News By Location</h1>
+        <h1 className="headline page-title">News By Location</h1>
         <p className="mt-2 max-w-2xl text-muted">
           Select a state to see ground reports, interviews, local news and videos reported from there.
         </p>
@@ -32,10 +35,10 @@ export default async function LocationIndexPage() {
               className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition hover:border-brand hover:shadow-md"
             >
               <div>
-                <span className="flex items-center gap-2 font-serif text-lg font-bold transition group-hover:text-brand">
+                <span className="flex items-center gap-2 headline text-xl transition group-hover:text-brand">
                   <MapPin size={17} className="text-brand" /> {s.name}
                 </span>
-                <p className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted">
+                <p className="mt-2 flex flex-wrap gap-1.5 text-sm text-muted">
                   {s.cities.map((city) => (
                     <span key={city} className="rounded-full bg-surface-muted px-2 py-0.5">
                       {city}
@@ -43,7 +46,7 @@ export default async function LocationIndexPage() {
                   ))}
                 </p>
               </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">
+              <p className="mt-4 text-sm font-bold text-muted">
                 {s.storyCount} Stories Reported
               </p>
             </Link>

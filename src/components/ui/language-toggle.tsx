@@ -7,14 +7,14 @@ export function LanguageToggle({ className }: { className?: string }) {
   const { locale, dict, setLocale } = useLanguage();
 
   return (
-    <div className={cn("flex items-center rounded-full border border-border p-0.5 text-xs font-bold", className)}>
+    <div className={cn("flex items-center rounded-full border border-border p-0.5 text-[13px] font-semibold", className)}>
       <button
         type="button"
         onClick={() => setLocale("en")}
         aria-pressed={locale === "en"}
         className={cn(
           "rounded-full px-2.5 py-1 transition",
-          locale === "en" ? "bg-brand text-white" : "text-muted hover:text-foreground"
+          locale === "en" ? "bg-charcoal text-background" : "text-muted hover:text-foreground"
         )}
       >
         {dict.languageToggle.english}
@@ -25,7 +25,7 @@ export function LanguageToggle({ className }: { className?: string }) {
         aria-pressed={locale === "hi"}
         className={cn(
           "rounded-full px-2.5 py-1 transition",
-          locale === "hi" ? "bg-brand text-white" : "text-muted hover:text-foreground"
+          locale === "hi" ? "bg-charcoal text-background" : "text-muted hover:text-foreground"
         )}
       >
         {dict.languageToggle.hindi}

@@ -63,6 +63,7 @@ export interface NewsArticle {
   quote?: { text: string; attribution: string };
   keyPoints?: string[];
   reporter: string;
+  reporterName: string;
   publishedAt: string;
   updatedAt?: string;
   tags: string[];
@@ -118,6 +119,7 @@ export interface Interview {
   body: string[];
   publishedAt: string;
   reporter: string;
+  reporterName: string;
   views: number;
   tags: string[];
 }
@@ -146,9 +148,15 @@ export interface Video {
   category: ContentType;
   thumbnail: string;
   youtubeId: string;
+  /** Empty when unknown. */
   duration: string;
+  /** 0 when unknown. */
   views: number;
+  /** Empty when unknown. */
   publishedAt: string;
+  description?: string;
+  /** Vertical YouTube Short. */
+  isShort?: boolean;
 }
 
 export interface SpecialReport {

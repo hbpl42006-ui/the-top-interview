@@ -1,52 +1,45 @@
 import Image from "next/image";
 import Link from "next/link";
-import { PlayCircle } from "lucide-react";
+import { Play } from "lucide-react";
 import { Interview } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { formatDate, textLang } from "@/lib/utils";
 
 export function InterviewCard({ interview }: { interview: Interview }) {
   return (
-    <Link
-      href={`/interview/${interview.slug}`}
-      prefetch={false}
-      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition hover:border-brand hover:shadow-lg"
-    >
-      <div className="relative aspect-video w-full overflow-hidden bg-charcoal">
+    <Link href={`/interview/${interview.slug}`} prefetch={false} className="group flex flex-col">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-surface-muted">
         <Image
           src={interview.thumbnail}
           alt={interview.topic}
           fill
-          className="object-cover transition duration-300 group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, 384px"
+          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
         />
-        <div className="absolute inset-0 bg-black/20" />
-        <PlayCircle
-          size={44}
-          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white/90 transition group-hover:scale-110"
-        />
-        <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-          {interview.duration}
+        <span className="absolute bottom-3 left-3 flex items-center gap-2 text-white">
+          <span className="slant flex h-9 w-12 items-center justify-center bg-brand transition-[width] duration-300 group-hover:w-16">
+            <Play size={16} className="fill-white" />
+          </span>
+          {interview.duration && (
+            <span className="rounded-sm bg-ink/85 px-2 py-0.5 text-sm font-medium tabular-nums">{interview.duration}</span>
+          )}
         </span>
       </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-brand">
-            <Image src={interview.guestPhoto} alt={interview.guest} fill className="object-cover" sizes="44px" />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{interview.guest}</p>
-            <p className="truncate text-xs text-muted">{interview.guestDesignation}</p>
-          </div>
+      <div className="mt-4 flex items-center gap-3">
+        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-surface-muted">
+          <Image src={interview.guestPhoto} alt="" fill className="object-cover" sizes="44px" />
         </div>
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground/90 transition group-hover:text-brand">
-          {interview.topic}
-        </h3>
-        <div className="mt-auto flex items-center justify-between">
-          <Badge variant="outline">{interview.category}</Badge>
-          <span className="text-xs text-muted">{formatDate(interview.publishedAt)}</span>
+        <div className="min-w-0">
+          <p className="truncate font-bold leading-snug">{interview.guest}</p>
+          <p className="truncate text-sm text-muted">{interview.guestDesignation}</p>
         </div>
       </div>
+      <h3 lang={textLang(interview.topic)} className="headline mt-3 line-clamp-4 text-[1.3125rem]">
+        <span className="link-line">{interview.topic}</span>
+      </h3>
+      <p className="mt-2 text-sm text-muted">
+        <span className="mr-2.5 font-semibold text-accent">{interview.category}</span>
+        {formatDate(interview.publishedAt)}
+      </p>
     </Link>
   );
 }

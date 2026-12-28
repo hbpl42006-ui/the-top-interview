@@ -53,3 +53,8 @@ export function slugify(text: string): string {
     .replace(/[^\w\s-]/g, "")
     .replace(/\s+/g, "-");
 }
+
+/** `lang` for user-supplied text: stories can be in either language whatever the site language is, and line spacing follows it. */
+export function textLang(text: string): "hi" | "en" {
+  return /[\u0900-\u097F]/.test(text) ? "hi" : "en";
+}

@@ -1,6 +1,8 @@
 export const SITE = {
   name: "The Top Interview",
   shortName: "TTI",
+  /** Other ways people write the name, most preferred first. Used in structured data. */
+  alternateNames: ["TheTopInterview", "thetopinterview", "द टॉप इंटरव्यू", "thetopinterview.com"],
   tagline: "News From The Ground. Voices That Matter.",
   mission:
     "Our mission is to bring authentic stories from the ground to the audience, give people a voice, and present news with accuracy, transparency and responsibility.",
@@ -50,10 +52,10 @@ export const MAIN_NAV = [
   { label: "Interviews", href: "/interviews", key: "interviews" },
   { label: "Podcasts", href: "/podcasts", key: "podcasts" },
   { label: "Videos", href: "/videos", key: "videos" },
-  { label: "About", href: "/about", key: "about" },
-  { label: "Contact Us", href: "/contact", key: "contactUs" },
   { label: "Special Reports", href: "/special-reports", key: "specialReports" },
   { label: "Categories", href: "/category", key: "categories" },
+  { label: "About", href: "/about", key: "about" },
+  { label: "Contact Us", href: "/contact", key: "contactUs" },
 ] as const;
 
 export const MOBILE_NAV = [

@@ -7,9 +7,7 @@ import { getArticlesByCategory } from "@/lib/data/news";
 import { categorySlug } from "@/lib/utils";
 import { pageMetadata } from "@/lib/seo";
 
-export function generateStaticParams() {
-  return CATEGORIES.map((c) => ({ slug: categorySlug(c) }));
-}
+export const dynamic = "force-dynamic";
 
 function resolveCategory(slug: string) {
   return CATEGORIES.find((c) => categorySlug(c) === slug);
@@ -19,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const category = resolveCategory(slug);
   if (!category) return {};
-  return pageMetadata({ title: `${category} News`, description: `Read the latest ${category} news, updates, interviews and reports from India on The Top Interview.`, path: `/category/${slug}`, keywords: [`${category} news India`, `${category} updates India`, "Indian news"] });
+  return pageMetadata({ title: `${category} News`, description: `Read the latest ${category} news, updates, interviews and reports from India on The Top Interview.`, path: `/category/${slug}` });
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -32,8 +30,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   return (
     <div className="py-8 sm:py-10">
       <Container>
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">Category</span>
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">{category}</h1>
+        <span className="mb-2 block text-sm font-bold text-accent">Category</span>
+        <h1 className="headline page-title">{category}</h1>
 
         {articles.length === 0 ? (
           <div className="py-16 text-center text-muted">

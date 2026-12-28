@@ -1,14 +1,17 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
+import { getGuestRefs, getReporterRefs, resolveRef, type GuestRef, type ReporterRef } from "@/lib/data/refs";
 import { Interview } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
-function mapInterview(i: any): Interview {
+function mapInterview(i: any, guests: Map<string, GuestRef>, reporters: Map<string, ReporterRef>): Interview {
+  const guest = resolveRef<GuestRef>(i.guest, guests);
+  const reporter = resolveRef<ReporterRef>(i.reporter, reporters);
   return {
     id: i.id,
     slug: i.slug,
-    guest: i.guest?.name || "",
-    guestDesignation: i.guest?.designation || "",
-    guestPhoto: safeImageUrl(i.guest?.photo),
+    guest: guest?.name || "",
+    guestDesignation: guest?.designation || "",
+    guestPhoto: safeImageUrl(guest?.photo),
     category: i.category,
     topic: i.topic,
     thumbnail: safeImageUrl(i.thumbnail),
@@ -17,17 +20,21 @@ function mapInterview(i: any): Interview {
     excerpt: i.excerpt,
     body: (i.body || "").split(/\n{2,}/).filter(Boolean),
     publishedAt: i.publishedAt || i.createdAt,
-    reporter: i.reporter?.slug || "",
+    reporter: reporter?.slug || "",
+    reporterName: reporter?.name || "",
     views: i.views,
     tags: (i.tags || []).map((t: any) => t.name),
   };
 }
 
+async function mapInterviews(rows: any[]): Promise<Interview[]> {
+  const [guests, reporters] = await Promise.all([getGuestRefs(), getReporterRefs()]);
+  return rows.map((row) => mapInterview(row, guests, reporters));
+}
+
 export async function getAllInterviews(): Promise<Interview[]> {
   try {
-    const data = await fetchApi<any>('/api/media_content/interviews/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapInterview);
+    return await mapInterviews(publishedRows<any>(await fetchApi<any>('/api/media/interviews/')));
   } catch (e) {
     return [];
   }
@@ -52,7 +59,7 @@ export interface AdminInterviewRow {
 
 export async function getAllInterviewsForAdmin(token?: string): Promise<AdminInterviewRow[]> {
   try {
-    const data = await fetchApi<any>('/api/media_content/interviews/', { token });
+    const data = await fetchApi<any>('/api/media/interviews/', { token });
     const rows = Array.isArray(data) ? data : data.results || [];
     return rows.map((r: any) => ({
       ...r,
@@ -71,52 +78,23 @@ export async function getAllInterviewsForAdmin(token?: string): Promise<AdminInt
 }
 
 export async function getInterviewBySlug(slug: string): Promise<Interview | undefined> {
-  try {
-    const data = await fetchApi<any>(`/api/media_content/interviews/?slug=${slug}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    if (!rows.length) return undefined;
-    return mapInterview(rows[0]);
-  } catch (e) {
-    return undefined;
-  }
+  const row = await fetchPublishedBySlug<any>("/api/media/interviews/", slug);
+  return row && (await mapInterviews([row]))[0];
 }
 
+// The API does not support filtering interviews, so these filter here.
 export async function getInterviewsByReporter(reporterSlug: string): Promise<Interview[]> {
-  try {
-    const data = await fetchApi<any>(`/api/media_content/interviews/?reporter__slug=${encodeURIComponent(reporterSlug)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapInterview);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllInterviews()).filter((i) => i.reporter === reporterSlug);
 }
 
 export async function getLatestInterviews(limit = 6): Promise<Interview[]> {
-  try {
-    const data = await fetchApi<any>('/api/media_content/interviews/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.slice(0, limit).map(mapInterview);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllInterviews()).slice(0, limit);
 }
 
 export async function getRelatedInterviews(current: Interview, limit = 3): Promise<Interview[]> {
-  try {
-    const data = await fetchApi<any>(`/api/media_content/interviews/?category=${encodeURIComponent(current.category)}`);
-    let rows = Array.isArray(data) ? data : data.results || [];
-    rows = rows.filter((r: any) => r.slug !== current.slug);
-    
-    if (rows.length > 0) return rows.slice(0, limit).map(mapInterview);
-
-    const fallbackData = await fetchApi<any>('/api/media_content/interviews/');
-    let fallbackRows = Array.isArray(fallbackData) ? fallbackData : fallbackData.results || [];
-    fallbackRows = fallbackRows.filter((r: any) => r.slug !== current.slug);
-    
-    return fallbackRows.slice(0, limit).map(mapInterview);
-  } catch (e) {
-    return [];
-  }
+  const others = (await getAllInterviews()).filter((i) => i.slug !== current.slug);
+  const sameCategory = others.filter((i) => i.category === current.category);
+  return (sameCategory.length > 0 ? sameCategory : others).slice(0, limit);
 }
 
 export const interviewCategories = [

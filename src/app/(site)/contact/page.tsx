@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -23,10 +24,12 @@ import { FollowSection } from "@/components/home/follow-section";
 import { SITE, DEPARTMENTS } from "@/lib/constants";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact Us",
-  description: "Have a story, news tip, interview request, feedback, or business enquiry? Get in touch with The Top Interview.",
-};
+  description:
+    "Contact The Top Interview in Tamkuhi Raj, Kushinagar. Send a news tip, request an interview, report an error or ask about advertising.",
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const dict = getDictionary(await getLocale());
@@ -42,8 +45,8 @@ export default async function ContactPage() {
   return (
     <div className="py-8 sm:py-10">
       <Container className="max-w-3xl text-center">
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">{d.eyebrow}</span>
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">{d.heading}</h1>
+        <span className="mb-2 block text-sm font-bold text-accent">{d.eyebrow}</span>
+        <h1 className="headline page-title">{d.heading}</h1>
         <p className="mx-auto mt-3 max-w-xl text-muted">{d.subheading}</p>
       </Container>
 
@@ -66,14 +69,14 @@ export default async function ContactPage() {
       <Container id="contact-form" className="mt-14 scroll-mt-20">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
           <div>
-            <h2 className="mb-4 font-serif text-2xl font-bold">{d.sendMessageHeading}</h2>
+            <h2 className="mb-4 headline text-3xl sm:text-4xl">{d.sendMessageHeading}</h2>
             <Suspense fallback={null}>
               <ContactForm />
             </Suspense>
           </div>
           <div className="space-y-6">
             <div className="space-y-3 rounded-lg border border-border bg-surface-muted p-5">
-              <p className="mb-1 text-xs font-bold uppercase tracking-widest text-brand">{SITE.name}</p>
+              <p className="mb-1 text-sm font-bold text-accent">{SITE.name}</p>
               <p className="flex items-start gap-2 text-sm">
                 <MapPin size={16} className="mt-0.5 shrink-0 text-brand" /> {SITE.address}
               </p>
@@ -97,13 +100,13 @@ export default async function ContactPage() {
             </div>
 
             <div className="rounded-lg border border-brand/30 bg-brand/5 p-5">
-              <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand">
+              <p className="flex items-center gap-2 text-sm font-bold text-accent">
                 <Megaphone size={16} /> {d.newsTipHeading}
               </p>
               <p className="mt-2 text-sm text-muted">{d.newsTipBody}</p>
               <Link
                 href="/public-voice"
-                className="mt-3 inline-flex items-center gap-2 rounded-sm bg-brand px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark"
+                className="mt-3 inline-flex items-center gap-2 rounded-sm bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
               >
                 📢 {d.sendNewsTip}
               </Link>
@@ -152,7 +155,7 @@ export default async function ContactPage() {
 
       <Container className="mt-4">
         <div className="rounded-lg border border-border bg-surface-muted p-6 sm:p-8">
-          <h2 className="mb-1 font-serif text-xl font-bold">{d.reportErrorHeading}</h2>
+          <h2 className="mb-1 headline text-2xl">{d.reportErrorHeading}</h2>
           <p className="mb-5 text-sm text-muted">{d.reportErrorBody}</p>
           <CorrectionForm />
         </div>
@@ -163,20 +166,20 @@ export default async function ContactPage() {
         <FaqAccordion items={d.faqItems} />
       </Container>
 
-      <section className="mt-16 bg-brand text-white">
+      <section className="mt-16 bg-marigold text-ink">
         <Container className="flex flex-col items-center gap-4 py-12 text-center sm:py-14">
-          <h2 className="font-serif text-2xl font-extrabold sm:text-3xl">{d.finalCtaHeading}</h2>
-          <p className="max-w-xl text-white/85">{d.finalCtaBody}</p>
+          <h2 className="headline text-3xl sm:text-4xl">{d.finalCtaHeading}</h2>
+          <p className="max-w-xl">{d.finalCtaBody}</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/public-voice"
-              className="rounded-sm bg-charcoal px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-black"
+              className="rounded-sm bg-ink px-7 py-3.5 text-sm font-bold text-white transition hover:bg-black"
             >
               {d.sendNewsTipButton}
             </Link>
             <Link
               href="#contact-form"
-              className="rounded-sm border-2 border-white px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-white hover:text-brand"
+              className="rounded-sm border-2 border-ink px-7 py-3.5 text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white"
             >
               {d.contactOurTeam}
             </Link>

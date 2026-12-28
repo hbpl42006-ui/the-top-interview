@@ -17,7 +17,7 @@ export function Badge({ className, variant = "brand", ...props }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[13px] font-semibold leading-snug",
         variants[variant],
         className
       )}

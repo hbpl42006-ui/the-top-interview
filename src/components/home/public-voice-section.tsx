@@ -1,35 +1,35 @@
 import Link from "next/link";
-import { Megaphone, Camera, MessageSquareWarning } from "lucide-react";
+import { ArrowRight, Camera, MessageSquareWarning } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function PublicVoiceSection() {
   const dict = getDictionary(await getLocale());
+  const d = dict.home.publicVoiceSection;
   return (
-    <section className="border-y border-border bg-brand text-white">
-      <Container className="flex flex-col items-center gap-6 py-12 text-center sm:py-14">
-        <Megaphone size={36} />
-        <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-[0.2em] text-white/80">
-            {dict.home.publicVoiceSection.eyebrow}
-          </span>
-          <h2 className="font-serif text-2xl font-extrabold sm:text-3xl">{dict.home.publicVoiceSection.heading}</h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-white/85">{dict.home.publicVoiceSection.body}</p>
+    <section className="bg-marigold text-ink">
+      <Container className="grid items-end gap-x-10 gap-y-8 py-14 sm:py-20 lg:grid-cols-12">
+        <h2 className="headline text-5xl sm:text-6xl lg:col-span-7 lg:text-[5.25rem] lg:leading-[1.02] lg:[&:lang(hi)]:leading-[1.35]">
+          {d.heading}
+        </h2>
+        <div className="lg:col-span-5">
+          <p className="text-lg leading-relaxed">{d.body}</p>
+          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-base font-semibold">
+            <span className="flex items-center gap-2">
+              <MessageSquareWarning size={18} /> {d.newsTips}
+            </span>
+            <span className="flex items-center gap-2">
+              <Camera size={18} /> {d.photosVideos}
+            </span>
+          </div>
+          <Link
+            href="/public-voice"
+            className="group mt-7 inline-flex h-14 items-center gap-3 rounded-sm bg-ink px-7 text-lg font-semibold text-white transition-colors hover:bg-black"
+          >
+            {d.button}
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+          </Link>
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-white/90">
-          <span className="flex items-center gap-2">
-            <MessageSquareWarning size={16} /> {dict.home.publicVoiceSection.newsTips}
-          </span>
-          <span className="flex items-center gap-2">
-            <Camera size={16} /> {dict.home.publicVoiceSection.photosVideos}
-          </span>
-        </div>
-        <Link
-          href="/public-voice"
-          className="rounded-sm bg-charcoal px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-black"
-        >
-          {dict.home.publicVoiceSection.button}
-        </Link>
       </Container>
     </section>
   );

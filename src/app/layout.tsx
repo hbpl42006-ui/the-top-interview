@@ -1,24 +1,41 @@
 import type { Metadata } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Anek_Devanagari, Anek_Latin, Newsreader, Noto_Serif_Devanagari } from "next/font/google";
 import "./globals.css";
 
 import { SITE } from "@/lib/constants";
 import { getLocale } from "@/lib/i18n";
+import { DEFAULT_OG_IMAGE, JsonLd, organizationSchema } from "@/lib/seo";
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
 import { PodcastPlayerProvider } from "@/components/podcast/podcast-player-context";
 
-const inter = Inter({
-  variable: "--font-inter",
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
+const anek = Anek_Latin({
+  variable: "--font-anek",
   subsets: ["latin"],
   display: "swap",
 });
 
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
-  subsets: ["latin"],
+// Not preloaded: the browser fetches these only when a page has Hindi text.
+const notoSerifDevanagari = Noto_Serif_Devanagari({
+  variable: "--font-noto-serif-deva",
+  subsets: ["devanagari"],
   display: "swap",
+  preload: false,
+});
+
+const anekDevanagari = Anek_Devanagari({
+  variable: "--font-anek-deva",
+  subsets: ["devanagari"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -29,11 +46,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
 
-  description: "The Top Interview brings you breaking news, exclusive interviews, ground reports, public voices, special reports and current affairs from India.",
-
-  keywords: [
-    "The Top Interview", "latest news India", "breaking news India", "Indian news", "latest interviews", "exclusive interviews", "political interviews India", "business interviews India", "ground reports India", "special reports India", "public voice India", "citizen journalism India", "current affairs India", "politics news India", "business news India", "education news India", "technology news India", "entertainment news India", "sports news India", "Hindi news", "English news India", "video interviews", "news podcasts India",
-  ],
+  description: "The Top Interview (TheTopInterview) brings you interviews, ground reports, videos, podcasts and news from Kushinagar, Uttar Pradesh and across India.",
 
   verification: {
     google: "SHl76yGiNCZRAwlZWlz8rAm6OjKPWKepwiS-R8aDBQE",
@@ -53,23 +66,26 @@ export const metadata: Metadata = {
 
   manifest: "/site.webmanifest",
 
+  applicationName: SITE.name,
+
   openGraph: {
     type: "website",
     siteName: SITE.name,
-    title: SITE.name,
-    description: "Breaking news, interviews and ground reports from India.",
-    url: SITE.url,
+    locale: "en_IN",
+    images: [DEFAULT_OG_IMAGE],
   },
 
   twitter: {
     card: "summary_large_image",
-    title: SITE.name,
-    description: "Breaking news, interviews and ground reports from India.",
+    site: "@thetopinterview",
+    images: [DEFAULT_OG_IMAGE],
   },
 
   robots: {
     index: true,
     follow: true,
+    // Large previews are required for Google Discover and richer news results.
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
   },
 };
 
@@ -80,34 +96,14 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
 
-  const orgSchema = {
-    "@context": "https://schema.org",
-    "@type": "NewsMediaOrganization",
-    name: SITE.name,
-    url: SITE.url,
-    slogan: SITE.tagline,
-    description: SITE.mission,
-    sameAs: [
-      "https://www.youtube.com/@Thetopenterview",
-      "https://www.instagram.com/thetopinterview?stkn=eDJ0ZGYyZWlvb3Jv",
-      "https://www.facebook.com/profile.php?id=61563485900732",
-      "https://x.com/thetopinterview",
-    ],
-  };
-
   return (
     <html
       lang={locale}
       suppressHydrationWarning
-      className={`${inter.variable} ${sourceSerif.variable} h-full antialiased`}
+      className={`${newsreader.variable} ${anek.variable} ${notoSerifDevanagari.variable} ${anekDevanagari.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(orgSchema),
-          }}
-        />
+        <JsonLd data={organizationSchema()} />
 
         <ThemeProvider
           defaultTheme="system"

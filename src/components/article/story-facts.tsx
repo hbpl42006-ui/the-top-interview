@@ -22,19 +22,19 @@ export function StoryFacts({
   ];
 
   return (
-    <div className="my-6 rounded-lg border-l-4 border-brand bg-surface-muted p-5">
-      <p className="mb-3 text-xs font-extrabold uppercase tracking-widest text-brand">At a Glance</p>
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {rows.map((r) => (
-          <div key={r.label} className="flex gap-2.5">
-            <r.icon size={16} className="mt-0.5 shrink-0 text-brand" />
+    <section className="my-8 border-y border-charcoal py-5">
+      <h2 className="mb-4 text-lg font-bold">At a Glance</h2>
+      <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+        {rows.filter((r) => r.value).map((r) => (
+          <div key={r.label} className="flex gap-3">
+            <r.icon size={18} className="mt-1 shrink-0 text-accent" />
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-muted">{r.label}</dt>
-              <dd className="text-sm font-medium text-foreground">{r.value}</dd>
+              <dt className="text-sm text-muted">{r.label}</dt>
+              <dd className="font-medium leading-snug text-foreground">{r.value}</dd>
             </div>
           </div>
         ))}
       </dl>
-    </div>
+    </section>
   );
 }

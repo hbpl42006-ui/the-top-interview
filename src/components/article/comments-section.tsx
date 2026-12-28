@@ -8,7 +8,7 @@ export async function CommentsSection({ articleSlug }: { articleSlug: string }) 
 
   return (
     <div className="border-t border-border pt-8">
-      <h2 className="mb-5 flex items-center gap-2 font-serif text-xl font-bold">
+      <h2 className="mb-5 flex items-center gap-2 headline text-2xl">
         <MessageCircle size={20} /> Comments ({comments.length})
       </h2>
 
@@ -22,7 +22,7 @@ export async function CommentsSection({ articleSlug }: { articleSlug: string }) 
             <li key={c.id} className="border-b border-border pb-5 last:border-none">
               <div className="mb-1 flex items-center justify-between">
                 <span className="text-sm font-bold">{c.name}</span>
-                <span className="text-xs text-muted">{timeAgo(c.createdAt.toISOString())}</span>
+                <span className="text-sm text-muted">{timeAgo(c.createdAt.toISOString())}</span>
               </div>
               <p className="text-sm text-foreground/90">{c.message}</p>
             </li>

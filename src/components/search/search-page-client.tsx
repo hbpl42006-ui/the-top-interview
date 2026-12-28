@@ -25,7 +25,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
 
       {query.trim() === "" ? (
         <div className="mt-8">
-          <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">Popular Searches</h2>
+          <h2 className="mb-3 text-sm font-bold text-muted">Popular Searches</h2>
           <div className="flex flex-wrap gap-2">
             {POPULAR_SEARCHES.map((r) => (
               <button
@@ -46,7 +46,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
             <li key={r.href}>
               <Link href={r.href} className="flex items-center justify-between gap-4 py-4 transition hover:text-brand">
                 <span className="font-medium">{r.title}</span>
-                <span className="shrink-0 rounded-sm bg-surface-muted px-2 py-0.5 text-[11px] font-bold uppercase text-muted">
+                <span className="shrink-0 rounded-sm bg-surface-muted px-2 py-0.5 text-sm font-bold text-muted">
                   {r.type}
                 </span>
               </Link>

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 import { SITE } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Disclaimer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Disclaimer",
+  description:
+    "Terms that apply to news, opinion, sponsored content, interviews and external links on The Top Interview.",
+  path: "/disclaimer",
+});
 
 export default function DisclaimerPage() {
   return (

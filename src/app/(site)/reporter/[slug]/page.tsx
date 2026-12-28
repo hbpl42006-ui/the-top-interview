@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const reporter = await getReporterBySlug(slug);
   if (!reporter) return {};
-  return pageMetadata({ title: `${reporter.name} | Reporter`, description: reporter.bio, path: `/reporter/${reporter.slug}`, keywords: [reporter.name, "Indian journalist", "news reporter India"] });
+  return pageMetadata({ title: `${reporter.name}, ${reporter.designation}`, description: reporter.bio, path: `/reporter/${reporter.slug}` });
 }
 
 export default async function ReporterPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -44,7 +44,7 @@ export default async function ReporterPage({ params }: { params: Promise<{ slug:
             <Image src={reporter.photo} alt={reporter.name} fill className="object-cover" sizes="112px" />
           </div>
           <div>
-            <h1 className="font-serif text-3xl font-extrabold">{reporter.name}</h1>
+            <h1 className="headline page-title">{reporter.name}</h1>
             <p className="mt-1 text-brand font-bold">{reporter.designation}</p>
             <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted sm:justify-start">
               <MapPin size={14} /> {reporter.location}
@@ -115,8 +115,8 @@ export default async function ReporterPage({ params }: { params: Promise<{ slug:
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-border bg-surface-muted py-4">
-      <p className="font-serif text-2xl font-extrabold text-brand">{value}</p>
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="headline text-3xl sm:text-4xl text-brand">{value}</p>
+      <p className="text-sm font-semibold text-muted">{label}</p>
     </div>
   );
 }
@@ -124,7 +124,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-10 border-t border-border pt-8">
-      <h2 className="mb-5 font-serif text-xl font-bold">{title}</h2>
+      <h2 className="mb-5 headline text-2xl">{title}</h2>
       {children}
     </div>
   );

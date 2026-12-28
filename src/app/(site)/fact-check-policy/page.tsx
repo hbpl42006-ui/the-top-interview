@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 import { FactCheckBadge } from "@/components/article/fact-check-badge";
 
-export const metadata: Metadata = { title: "Fact-Check Policy" };
+export const metadata: Metadata = pageMetadata({
+  title: "Fact-Check Policy",
+  description:
+    "What the Verified, Under Review and Disputed labels mean on The Top Interview and how we check facts.",
+  path: "/fact-check-policy",
+});
 
 export default function FactCheckPolicyPage() {
   return (

@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Flame } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getTrendingNews } from "@/lib/data/news";
-import { formatViews } from "@/lib/utils";
+import { formatViews, textLang } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function TrendingSection() {
@@ -12,25 +11,23 @@ export async function TrendingSection() {
   if (items.length === 0) return null;
 
   return (
-    <section className="py-10 sm:py-12">
+    <section className="py-12 sm:py-16">
       <Container>
-        <SectionHeading eyebrow={dict.home.trending.eyebrow} title={dict.home.trending.title} href="/trending" />
-        <ol className="divide-y divide-border">
+        <SectionHeading title={dict.home.trending.title} href="/trending" />
+        <ol className="divide-y divide-border lg:grid lg:grid-cols-5 lg:divide-x lg:divide-y-0">
           {items.map((item, idx) => (
-            <li key={item.slug}>
-              <Link
-                href={`/news/${item.slug}`}
-                className="group flex items-center gap-4 py-4"
-              >
-                <span className="w-8 shrink-0 font-serif text-3xl font-extrabold text-border transition group-hover:text-brand">
-                  {String(idx + 1).padStart(2, "0")}
+            <li key={item.slug} className="lg:px-5 lg:first:pl-0 lg:last:pr-0">
+              <Link href={`/news/${item.slug}`} prefetch={false} className="group flex gap-5 py-5 lg:flex-col lg:gap-3 lg:py-0">
+                <span className="w-9 shrink-0 font-serif text-5xl leading-none tracking-tight text-accent lg:w-auto lg:text-7xl">
+                  {idx + 1}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-brand">{item.category}</span>
-                  <h3 className="line-clamp-1 font-semibold transition group-hover:text-brand">{item.headline}</h3>
-                </div>
-                <span className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-muted sm:flex">
-                  <Flame size={13} className="text-brand" /> {formatViews(item.views)} {dict.home.trending.views}
+                <span className="min-w-0">
+                  <h3 lang={textLang(item.headline)} className="headline line-clamp-5 text-xl">
+                    <span className="link-line">{item.headline}</span>
+                  </h3>
+                  <span className="mt-2 block text-sm text-muted">
+                    {formatViews(item.views)} {dict.home.trending.views}
+                  </span>
                 </span>
               </Link>
             </li>

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
     "lint": "eslint",
+    "sync:youtube": "node scripts/sync-youtube.mjs",
     "db:seed": "python backend/manage.py seed_data"
   },
   "dependencies": {

@@ -1,6 +1,18 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
 import { NewsArticle, Category, ContentType } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
+
+// The API sends enum codes; the site shows these labels. Unknown codes show no label.
+const FACT_CHECK_LABELS: Record<string, NewsArticle["factCheck"]> = {
+  VERIFIED: "Verified",
+  UNDER_REVIEW: "Under Review",
+  DISPUTED: "Disputed",
+};
+const CONTENT_LABELS: Record<string, NewsArticle["contentLabel"]> = {
+  NEWS: "News",
+  OPINION: "Opinion",
+  SPONSORED: "Sponsored",
+};
 
 function mapArticle(a: any): NewsArticle {
   const type: ContentType = a.category?.name === "Ground Reports" ? "ground-report" : "news";
@@ -19,24 +31,27 @@ function mapArticle(a: any): NewsArticle {
     body: (a.body || "").split(/\n{2,}/).filter(Boolean),
     quote: a.quoteText ? { text: a.quoteText, attribution: a.quoteAttribution ?? "" } : undefined,
     keyPoints: a.keyPoints ?? undefined,
-    reporter: a.reporter?.slug,
+    reporter: a.reporter?.slug ?? "",
+    reporterName: a.reporter?.name ?? "",
     publishedAt: a.publishedAt || a.createdAt,
     updatedAt: a.updatedAt,
     tags: (a.tags || []).map((t: any) => t.name),
     isBreaking: a.isBreaking,
     isFeatured: a.isFeatured,
-    factCheck: a.factCheck, // Django serializer should be made to return the display string or we can map it here. Let's assume Django returns display string or we handle it if needed. For now assume raw enum like "VERIFIED", wait, the previous mapped it.
-    contentLabel: a.contentLabel,
+    factCheck: FACT_CHECK_LABELS[a.factCheck],
+    contentLabel: CONTENT_LABELS[a.contentLabel],
     views: a.views,
     readMinutes: a.readMinutes,
   };
 }
 
+/** Extra rows to request so a list is still full after drafts are removed. */
+const DRAFT_MARGIN = 10;
+
 export async function getAllNews(): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>('/api/news/articles/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapArticle);
+    return publishedRows<any>(data).map(mapArticle);
   } catch (e) {
     return [];
   }
@@ -84,20 +99,14 @@ export async function getAllNewsForAdmin(token?: string): Promise<AdminNewsRow[]
 }
 
 export async function getArticleBySlug(slug: string): Promise<NewsArticle | undefined> {
-  try {
-    const data = await fetchApi<any>(`/api/news/articles/?slug=${slug}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    if (!rows.length) return undefined;
-    return mapArticle(rows[0]);
-  } catch (e) {
-    return undefined;
-  }
+  const row = await fetchPublishedBySlug<any>("/api/news/articles/", slug);
+  return row && mapArticle(row);
 }
 
 export async function getBreakingNews(): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>('/api/news/articles/?isBreaking=true');
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     return rows.slice(0, 6).map(mapArticle);
   } catch (e) {
     return [];
@@ -107,7 +116,7 @@ export async function getBreakingNews(): Promise<NewsArticle[]> {
 export async function getFeaturedNews(): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>('/api/news/articles/?isFeatured=true&limit=4&includeTags=false');
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     return rows.slice(0, 4).map(mapArticle);
   } catch (e) {
     return [];
@@ -116,18 +125,27 @@ export async function getFeaturedNews(): Promise<NewsArticle[]> {
 
 export async function getLatestNews(limit = 8): Promise<NewsArticle[]> {
   try {
-    const data = await fetchApi<any>(`/api/news/articles/?limit=${limit}&includeTags=false`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const data = await fetchApi<any>(`/api/news/articles/?limit=${limit + DRAFT_MARGIN}&includeTags=false`);
+    const rows = publishedRows<any>(data);
     return rows.slice(0, limit).map(mapArticle);
   } catch (e) {
     return [];
   }
 }
 
+/** Lead stories for the homepage: featured first, topped up with the latest so the hero is never empty. */
+export async function getHeroNews(limit = 4): Promise<NewsArticle[]> {
+  const featured = await getFeaturedNews();
+  if (featured.length >= limit) return featured.slice(0, limit);
+  const latest = await getLatestNews(limit * 2);
+  const seen = new Set(featured.map((a) => a.slug));
+  return [...featured, ...latest.filter((a) => !seen.has(a.slug))].slice(0, limit);
+}
+
 export async function getTrendingNews(limit = 5): Promise<NewsArticle[]> {
   try {
-    const data = await fetchApi<any>(`/api/news/articles/?ordering=-views&limit=${limit}&includeTags=false`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const data = await fetchApi<any>(`/api/news/articles/?ordering=-views&limit=${limit + DRAFT_MARGIN}&includeTags=false`);
+    const rows = publishedRows<any>(data);
     return rows.slice(0, limit).map(mapArticle);
   } catch (e) {
     return [];
@@ -137,7 +155,7 @@ export async function getTrendingNews(limit = 5): Promise<NewsArticle[]> {
 export async function getRelatedArticles(article: NewsArticle, limit = 3): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>(`/api/news/articles/?category__name=${encodeURIComponent(article.category)}`);
-    let rows = Array.isArray(data) ? data : data.results || [];
+    let rows = publishedRows<any>(data);
     rows = rows.filter((r: any) => r.slug !== article.slug);
     return rows.slice(0, limit).map(mapArticle);
   } catch (e) {
@@ -148,7 +166,7 @@ export async function getRelatedArticles(article: NewsArticle, limit = 3): Promi
 export async function getArticlesByCategory(category: string): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>(`/api/news/articles/?category__name=${encodeURIComponent(category)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     return rows.map(mapArticle);
   } catch (e) {
     return [];
@@ -158,7 +176,7 @@ export async function getArticlesByCategory(category: string): Promise<NewsArtic
 export async function getArticlesByState(state: string): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>(`/api/news/articles/?city__state__name=${encodeURIComponent(state)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     return rows.map(mapArticle);
   } catch (e) {
     return [];
@@ -168,7 +186,7 @@ export async function getArticlesByState(state: string): Promise<NewsArticle[]> 
 export async function getArticlesByReporter(reporterSlug: string): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>(`/api/news/articles/?reporter__slug=${encodeURIComponent(reporterSlug)}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     return rows.map(mapArticle);
   } catch (e) {
     return [];
@@ -185,7 +203,7 @@ export interface PaginatedResult<T> {
 
 export async function getPaginatedNews({
   page = 1,
-  pageSize = 12,
+  pageSize = 20,
   category,
   q,
 }: {
@@ -203,11 +221,12 @@ export async function getPaginatedNews({
     if (q) params.set('search', q);
 
     const data = await fetchApi<any>(`/api/news/articles/?${params.toString()}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    const rows = publishedRows<any>(data);
     const total = data.count || rows.length;
     
-    // We slice in memory if DRF returned full list, else we just use rows
-    const items = rows.slice(0, pageSize).map(mapArticle);
+    // Page size is fixed by the API. Show every row it returns: slicing here would
+    // hide stories that then appear on no page at all.
+    const items = rows.map(mapArticle);
 
     return {
       items,

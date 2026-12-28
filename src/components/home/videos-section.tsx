@@ -10,12 +10,14 @@ export async function VideosSection() {
   if (videos.length === 0) return null;
 
   return (
-    <section className="border-y border-border bg-surface-muted/60 py-10 sm:py-12">
+    <section className="py-12 sm:py-16">
       <Container>
-        <SectionHeading eyebrow={dict.home.videos.eyebrow} title={dict.home.videos.title} href="/videos" />
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        <SectionHeading title={dict.home.videos.title} href="/videos" />
+        <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-9 lg:grid-cols-4">
           {videos.map((v) => (
-            <VideoCard key={v.slug} video={v} />
+            <div key={v.slug} className="w-[78%] shrink-0 snap-start sm:w-auto">
+              <VideoCard video={v} />
+            </div>
           ))}
         </div>
       </Container>

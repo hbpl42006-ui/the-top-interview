@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Play, Pause } from "lucide-react";
 import { PodcastEpisode } from "@/lib/types";
-import { formatDate } from "@/lib/utils";
+import { formatDate, textLang } from "@/lib/utils";
 import { usePodcastPlayer } from "@/components/podcast/podcast-player-context";
 
 export function PodcastCard({ episode, large = false }: { episode: PodcastEpisode; large?: boolean }) {
@@ -12,43 +12,42 @@ export function PodcastCard({ episode, large = false }: { episode: PodcastEpisod
   const isActive = currentEpisode?.slug === episode.slug;
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-lg border border-border bg-surface transition hover:border-brand hover:shadow-lg">
-      <Link href={`/podcast/${episode.slug}`} prefetch={false} className="relative block aspect-square w-full overflow-hidden bg-charcoal">
+    <div className="group flex flex-col">
+      <Link href={`/podcast/${episode.slug}`} prefetch={false} className="relative block aspect-square w-full overflow-hidden rounded-sm bg-surface-muted">
         <Image
           src={episode.cover}
           alt={episode.title}
           fill
-          className="object-cover transition duration-300 group-hover:scale-105"
-          sizes={large ? "(max-width: 768px) 100vw, 480px" : "(max-width: 768px) 50vw, 280px"}
+          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+          sizes={large ? "(max-width: 768px) 100vw, 480px" : "(max-width: 768px) 100vw, 280px"}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-        <span className="absolute left-3 top-3 rounded-sm bg-brand px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-          Ep. {episode.episodeNumber}
-        </span>
-        <span className="absolute bottom-3 right-3 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-          {episode.duration}
-        </span>
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <span className="text-[11px] font-bold uppercase tracking-wide text-brand">{episode.category}</span>
-        <Link href={`/podcast/${episode.slug}`} prefetch={false}>
-          <h3 className="line-clamp-2 font-serif text-base font-bold leading-snug transition hover:text-brand">
-            {episode.title}
-          </h3>
-        </Link>
-        <p className="text-sm font-medium text-muted">{episode.guest}</p>
-        {large && <p className="line-clamp-2 text-sm text-muted">{episode.description}</p>}
-        <div className="mt-auto flex items-center justify-between pt-2">
-          <span className="text-xs text-muted">{formatDate(episode.publishedAt)}</span>
-          <button
-            onClick={() => play(episode)}
-            className="flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-background transition hover:bg-brand"
-          >
-            {isActive && isPlaying ? <Pause size={13} /> : <Play size={13} />}
-            {isActive && isPlaying ? "Pause" : "Play"}
-          </button>
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[15px] leading-snug text-muted">
+            <span className="mr-2.5 font-semibold text-accent">Ep. {episode.episodeNumber}</span>
+            {episode.category}
+          </p>
+          <Link href={`/podcast/${episode.slug}`} prefetch={false}>
+            <h3 lang={textLang(episode.title)} className="headline mt-1.5 line-clamp-3 text-[1.3125rem]">
+              <span className="link-line">{episode.title}</span>
+            </h3>
+          </Link>
         </div>
+        <button
+          type="button"
+          onClick={() => play(episode)}
+          aria-label={`${isActive && isPlaying ? "Pause" : "Play"}: ${episode.title}`}
+          className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-colors hover:bg-brand-dark"
+        >
+          {isActive && isPlaying ? <Pause size={18} className="fill-white" /> : <Play size={18} className="ml-0.5 fill-white" />}
+        </button>
       </div>
+      {large && <p className="mt-2 line-clamp-2 text-base text-muted">{episode.description}</p>}
+      <p className="mt-2 text-sm text-muted">
+        {episode.guest && <span className="mr-2.5 font-semibold text-foreground">{episode.guest}</span>}
+        {episode.duration} &middot; {formatDate(episode.publishedAt)}
+      </p>
     </div>
   );
 }

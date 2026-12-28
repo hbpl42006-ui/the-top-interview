@@ -51,17 +51,17 @@ export function CommentForm({ articleSlug }: { articleSlug: string }) {
       <button
         type="submit"
         disabled={status === "loading"}
-        className="rounded-sm bg-charcoal px-5 py-2 text-xs font-bold uppercase tracking-wide text-background transition hover:bg-brand disabled:opacity-60"
+        className="rounded-sm bg-charcoal px-5 py-2 text-sm font-bold text-background transition hover:bg-brand disabled:opacity-60"
       >
         {status === "loading" ? "Posting..." : "Post Comment"}
       </button>
       {status === "done" && (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-brand">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-brand">
           <Clock size={13} /> Your comment has been submitted and is awaiting moderation.
         </p>
       )}
       {status === "error" && (
-        <p className="flex items-center gap-1.5 text-xs font-medium text-brand">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-brand">
           <AlertTriangle size={13} /> {error}
         </p>
       )}

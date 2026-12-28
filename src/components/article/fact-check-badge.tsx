@@ -10,7 +10,7 @@ const CONFIG = {
 export function FactCheckBadge({ status }: { status: keyof typeof CONFIG }) {
   const { icon: Icon, className } = CONFIG[status];
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-bold", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-sm font-bold", className)}>
       <Icon size={14} /> Fact Check: {status}
     </span>
   );

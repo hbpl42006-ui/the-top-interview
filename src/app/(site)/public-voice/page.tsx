@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import {
   Megaphone,
   Camera,
@@ -11,13 +12,12 @@ import { PublicVoiceForm } from "@/components/public-voice/public-voice-form";
 import { PublishedPublicVoice } from "@/components/public-voice/published-public-voice";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: "Public Voice — Send Us News",
+export const metadata: Metadata = pageMetadata({
+  title: "Public Voice: Send Us News",
   description:
-    "Share a news tip, local issue, photo or video with The Top Interview's editorial team.",
-  keywords: ["public voice India", "citizen journalism India", "submit news India", "report local issue", "citizen reporter India", "share news tip", "community news India"],
-  alternates: { canonical: "/public-voice" },
-};
+    "Share a news tip, local issue, photo or video with the editorial team at The Top Interview.",
+  path: "/public-voice",
+});
 
 export default async function PublicVoicePage() {
   const dict = getDictionary(await getLocale());
@@ -32,11 +32,11 @@ export default async function PublicVoicePage() {
             className="mx-auto text-brand"
           />
 
-          <span className="mt-3 block text-xs font-bold uppercase tracking-widest text-brand">
+          <span className="mt-3 block text-sm font-bold text-accent">
             {d.eyebrow}
           </span>
 
-          <h1 className="mt-1 font-serif text-3xl font-extrabold sm:text-4xl">
+          <h1 className="mt-1 headline page-title">
             {d.heading}
           </h1>
 
@@ -72,11 +72,11 @@ export default async function PublicVoicePage() {
 
       <Container className="mt-14 max-w-5xl">
         <div className="mb-8 text-center">
-          <span className="text-xs font-bold uppercase tracking-[0.2em] text-brand">
+          <span className="text-sm font-bold text-accent">
             From The Community
           </span>
 
-          <h2 className="mt-2 font-serif text-2xl font-extrabold sm:text-3xl">
+          <h2 className="mt-2 headline text-3xl sm:text-4xl">
             Voices From The Ground
           </h2>
 
@@ -109,7 +109,7 @@ function InfoCard({
         {title}
       </p>
 
-      <p className="mt-1 text-xs text-muted">
+      <p className="mt-1 text-sm text-muted">
         {body}
       </p>
     </div>

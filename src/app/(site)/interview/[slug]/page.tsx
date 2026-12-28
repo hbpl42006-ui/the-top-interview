@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Clock } from "lucide-react";
 import { getInterviewBySlug, getRelatedInterviews } from "@/lib/data/interviews";
-import { getReporterBySlug } from "@/lib/data/reporters";
+import { getStoryReporter } from "@/lib/data/reporters";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -12,8 +12,8 @@ import { ShareButtons } from "@/components/article/share-buttons";
 import { VideoEmbed } from "@/components/article/video-embed";
 import { CommentsSection } from "@/components/article/comments-section";
 import { InterviewCard } from "@/components/cards/interview-card";
-import { formatDateTime, formatViews } from "@/lib/utils";
-import { JsonLd, breadcrumbSchema, videoObjectSchema } from "@/lib/seo";
+import { formatDateTime, formatViews, textLang } from "@/lib/utils";
+import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
 import { SITE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -22,14 +22,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const interview = await getInterviewBySlug(slug);
   if (!interview) return {};
-  return {
-    title: `${interview.guest}: ${interview.topic}`,
+  return pageMetadata({
+    title: interview.guest ? `${interview.guest}: ${interview.topic}` : interview.topic,
     description: interview.excerpt,
-    keywords: ["latest interviews India", "exclusive interviews", interview.category, ...interview.tags],
-    alternates: { canonical: `${SITE.url}/interview/${interview.slug}` },
-    openGraph: { type: "article", title: interview.guest, description: interview.excerpt, images: [interview.thumbnail] },
-    twitter: { card: "summary_large_image", title: `${interview.guest}: ${interview.topic}`, description: interview.excerpt, images: [interview.thumbnail] },
-  };
+    path: `/interview/${interview.slug}`,
+    keywords: [interview.guest, "interview", interview.category, ...interview.tags],
+    image: interview.thumbnail,
+    type: "article",
+    publishedTime: interview.publishedAt,
+    authors: interview.reporterName ? [interview.reporterName] : undefined,
+  });
 }
 
 export default async function InterviewPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,12 +40,25 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
   if (!interview) notFound();
 
   const [reporter, relatedFallback] = await Promise.all([
-    getReporterBySlug(interview.reporter),
+    getStoryReporter(interview.reporter),
     getRelatedInterviews(interview),
   ]);
 
   return (
-    <article className="py-6 sm:py-10">
+    <article className="bg-surface py-6 sm:py-10">
+      <div aria-hidden className="reading-progress" />
+      <JsonLd
+        data={articleSchema({
+          path: `/interview/${interview.slug}`,
+          headline: interview.guest ? `${interview.guest}: ${interview.topic}` : interview.topic,
+          description: interview.excerpt,
+          image: interview.thumbnail,
+          publishedAt: interview.publishedAt,
+          authorName: reporter?.name ?? interview.reporterName,
+          authorSlug: reporter?.slug,
+          section: "Interviews",
+        })}
+      />
       {interview.videoUrl && (
         <JsonLd
           data={videoObjectSchema({
@@ -62,7 +77,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
           { label: interview.guest, href: `/interview/${interview.slug}` },
         ])}
       />
-      <Container className="max-w-3xl">
+      <Container className="max-w-5xl">
         <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Interviews", href: "/interviews" }, { label: interview.guest }]} />
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -70,7 +85,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
           <Badge variant="outline">{interview.category}</Badge>
         </div>
 
-        <h1 className="mt-3 font-serif text-3xl font-extrabold leading-tight sm:text-4xl">{interview.topic}</h1>
+        <h1 lang={textLang(interview.topic)} className="headline story-title mt-5">{interview.topic}</h1>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
           <div className="flex items-center gap-3">
@@ -79,8 +94,8 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
             </div>
             <div className="text-sm">
               <p className="font-bold">{interview.guest}</p>
-              <p className="text-xs text-muted">{interview.guestDesignation}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+              <p className="text-sm text-muted">{interview.guestDesignation}</p>
+              <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
                 <Clock size={11} /> {formatDateTime(interview.publishedAt)} &middot; {interview.duration}
               </p>
             </div>
@@ -90,23 +105,27 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
 
         {interview.videoUrl && <VideoEmbed src={interview.videoUrl} title={interview.topic} />}
 
+      </Container>
+
+      <Container className="mt-8 max-w-3xl">
         <ArticleBody paragraphs={interview.body} />
 
         <div className="mb-8 flex flex-wrap gap-2">
           {interview.tags.map((t) => (
-            <span key={t} className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+            <span key={t} className="rounded-full border border-border px-3 py-1 text-sm text-muted">
               #{t}
             </span>
           ))}
         </div>
 
-        <p className="mb-8 text-xs text-muted">
-          Interviewed by {reporter?.name ?? interview.reporter} &middot; {formatViews(interview.views)} views
+        <p className="mb-8 text-sm text-muted">
+          {(reporter?.name ?? interview.reporterName) && <>Interviewed by {reporter?.name ?? interview.reporterName} &middot; </>}
+          {formatViews(interview.views)} views
         </p>
 
         <div className="mb-10 border-t border-border pt-8">
-          <h2 className="mb-5 font-serif text-xl font-bold">More Interviews</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <h2 className="mb-5 headline text-2xl">More Interviews</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
             {relatedFallback.map((i) => (
               <InterviewCard key={i.slug} interview={i} />
             ))}

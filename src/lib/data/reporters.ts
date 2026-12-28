@@ -1,5 +1,6 @@
 import { fetchApi } from "@/lib/api/client";
 import { Reporter } from "@/lib/types";
+import { safeImageUrl } from "@/lib/media-url";
 
 function mapReporter(r: any): Reporter {
   return {
@@ -9,7 +10,7 @@ function mapReporter(r: any): Reporter {
     designation: r.designation,
     location: r.location ? `${r.location.name}, ${r.location.state?.name || ''}` : "",
     bio: r.bio,
-    photo: r.photo,
+    photo: safeImageUrl(r.photo),
     twitter: r.twitter ?? undefined,
     instagram: r.instagram ?? undefined,
     email: r.email ?? undefined,
@@ -26,8 +27,14 @@ export async function getAllReporters(): Promise<Reporter[]> {
 }
 
 export async function getReporterBySlug(slug: string): Promise<Reporter | undefined> {
+  if (!slug) return undefined;
   const data = await fetchApi<any>(`/api/news/reporters/?slug=${encodeURIComponent(slug)}`);
   const rows = Array.isArray(data) ? data : data.results || [];
   if (!rows.length) return undefined;
   return mapReporter(rows[0]);
+}
+
+/** Byline details for a story page. A failing reporter lookup must never take the story down with it. */
+export async function getStoryReporter(slug: string): Promise<Reporter | undefined> {
+  return getReporterBySlug(slug).catch(() => undefined);
 }

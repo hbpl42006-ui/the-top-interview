@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -16,6 +17,12 @@ import {
   BookOpen,
   ArrowRight,
   Megaphone,
+  Newspaper,
+  Podcast,
+  Building2,
+  BriefcaseBusiness,
+  Trophy,
+  Clapperboard,
 } from "lucide-react";
 import { FaXTwitter, FaInstagram, FaFacebook, FaLinkedinIn } from "react-icons/fa6";
 import { Container } from "@/components/ui/container";
@@ -25,24 +32,26 @@ import { SITE } from "@/lib/constants";
 import { thumb } from "@/lib/images";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About Us",
-  description: "Who We Are, Our Mission, Our Vision and Journalism Approach at The Top Interview.",
-};
+  description:
+    "The Top Interview (TheTopInterview) is a ground-reporting and interview channel from Kushinagar, Uttar Pradesh. Meet our team and read our mission and values.",
+  path: "/about",
+});
 
 const COVERAGE_HREFS = [
-  { emoji: "📰", href: "/news" },
-  { emoji: "📍", href: "/ground-reports" },
-  { emoji: "🎤", href: "/interviews" },
-  { emoji: "🎙", href: "/podcasts" },
-  { emoji: "🎥", href: "/videos" },
-  { emoji: "🔎", href: "/special-reports" },
-  { emoji: "💬", href: "/category/public-issues" },
-  { emoji: "🏙", href: "/category/local-news" },
-  { emoji: "📚", href: "/category/education" },
-  { emoji: "💼", href: "/category/business" },
-  { emoji: "⚽", href: "/category/sports" },
-  { emoji: "🎭", href: "/category/entertainment" },
+  { icon: Newspaper, href: "/news" },
+  { icon: MapPin, href: "/ground-reports" },
+  { icon: Mic, href: "/interviews" },
+  { icon: Podcast, href: "/podcasts" },
+  { icon: Video, href: "/videos" },
+  { icon: Search, href: "/special-reports" },
+  { icon: MessageSquare, href: "/category/public-issues" },
+  { icon: Building2, href: "/category/local-news" },
+  { icon: BookOpen, href: "/category/education" },
+  { icon: BriefcaseBusiness, href: "/category/business" },
+  { icon: Trophy, href: "/category/sports" },
+  { icon: Clapperboard, href: "/category/entertainment" },
 ];
 
 export default async function AboutPage() {
@@ -90,9 +99,9 @@ export default async function AboutPage() {
   ];
 
   return (
-    <div className="pb-14">
+    <div>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-charcoal text-white">
+      <section className="dark relative overflow-hidden bg-ink text-white">
         <div className="absolute inset-0">
           <Image
             src={thumb("about-hero-interview", 1600, 800)}
@@ -102,11 +111,11 @@ export default async function AboutPage() {
             className="object-cover opacity-60"
             sizes="100vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/70 to-charcoal/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/75 to-ink/40" />
         </div>
         <Container className="relative py-16 text-center sm:py-24">
-          <span className="mb-3 block text-xs font-bold uppercase tracking-[0.25em] text-brand-light">{d.eyebrow}</span>
-          <h1 className="font-serif text-3xl font-extrabold leading-tight sm:text-5xl">{d.heading}</h1>
+          <span className="mb-3 block text-sm font-bold text-accent">{d.eyebrow}</span>
+          <h1 className="headline page-title">{d.heading}</h1>
           <p className="mx-auto mt-4 max-w-xl font-serif text-lg italic text-white/85 sm:text-xl">
             &ldquo;{SITE.tagline}&rdquo;
           </p>
@@ -116,16 +125,16 @@ export default async function AboutPage() {
 
       {/* Who We Are */}
       <Container className="mt-14 max-w-4xl">
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">{d.whoWeAreEyebrow}</span>
-        <h2 className="font-serif text-2xl font-bold sm:text-3xl">{d.whoWeAreHeading}</h2>
+        <span className="mb-2 block text-sm font-bold text-accent">{d.whoWeAreEyebrow}</span>
+        <h2 className="headline text-3xl sm:text-4xl">{d.whoWeAreHeading}</h2>
         <p className="mt-4 text-muted">{d.whoWeAreP1}</p>
         <p className="mt-4 text-muted">{d.whoWeAreP2}</p>
       </Container>
 
       {/* Mission */}
       <Container className="mt-14">
-        <div className="rounded-lg border-l-4 border-brand bg-surface-muted p-6 sm:p-8">
-          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand">
+        <div className="rounded-sm bg-surface-muted p-6 sm:p-8">
+          <p className="flex items-center gap-2 text-sm font-bold text-accent">
             <Target size={14} /> {d.missionEyebrow}
           </p>
           <p className="mt-2 max-w-3xl font-serif text-xl font-semibold leading-snug sm:text-2xl">
@@ -136,7 +145,7 @@ export default async function AboutPage() {
           {MISSION_PILLARS.map((p) => (
             <div key={p.title} className="flex flex-col items-center gap-2 rounded-lg border border-border p-4 text-center">
               <p.icon size={20} className="text-brand" />
-              <p className="text-xs font-bold">{p.title}</p>
+              <p className="text-sm font-bold">{p.title}</p>
             </div>
           ))}
         </div>
@@ -144,10 +153,10 @@ export default async function AboutPage() {
 
       {/* Vision */}
       <Container className="mt-14 max-w-4xl">
-        <span className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand">
+        <span className="mb-2 flex items-center gap-2 text-sm font-bold text-accent">
           <Eye size={14} /> {d.visionEyebrow}
         </span>
-        <h2 className="font-serif text-2xl font-bold sm:text-3xl">{d.visionHeading}</h2>
+        <h2 className="headline text-3xl sm:text-4xl">{d.visionHeading}</h2>
         <p className="mt-4 text-muted">{d.visionBody}</p>
       </Container>
 
@@ -161,7 +170,7 @@ export default async function AboutPage() {
               href={c.href}
               className="flex flex-col items-center gap-2 rounded-lg border border-border p-5 text-center transition hover:border-brand hover:shadow-md"
             >
-              <span className="text-2xl">{c.emoji}</span>
+              <c.icon size={24} className="text-accent" />
               <span className="text-sm font-bold">{c.label}</span>
             </Link>
           ))}
@@ -169,10 +178,10 @@ export default async function AboutPage() {
       </Container>
 
       {/* Ground Reporting */}
-      <section className="mt-14 bg-charcoal text-white">
+      <section className="dark mt-14 bg-ink text-white">
         <Container className="py-12 sm:py-14">
-          <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand-light">{d.groundReportingEyebrow}</span>
-          <h2 className="font-serif text-2xl font-extrabold sm:text-3xl">{d.groundReportingHeading}</h2>
+          <span className="mb-2 block text-sm font-bold text-accent">{d.groundReportingEyebrow}</span>
+          <h2 className="headline text-3xl sm:text-4xl">{d.groundReportingHeading}</h2>
           <p className="mt-3 max-w-2xl text-white/80">{d.groundReportingBody}</p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
@@ -180,7 +189,7 @@ export default async function AboutPage() {
               <div key={step.label} className="flex items-center gap-3 sm:gap-4">
                 <div className="flex flex-col items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-3 text-center">
                   <step.icon size={20} />
-                  <span className="text-xs font-bold uppercase tracking-wide">{step.label}</span>
+                  <span className="text-sm font-bold">{step.label}</span>
                 </div>
                 {i < GROUND_JOURNEY.length - 1 && (
                   <ArrowRight size={18} className="shrink-0 text-white/50" />
@@ -191,7 +200,7 @@ export default async function AboutPage() {
 
           <Link
             href="/ground-reports"
-            className="mt-8 inline-flex items-center gap-2 rounded-sm bg-brand px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-brand-dark"
+            className="mt-8 inline-flex items-center gap-2 rounded-sm bg-brand px-7 py-3.5 text-sm font-bold text-white transition hover:bg-brand-dark"
           >
             {d.exploreGroundReports} <ArrowRight size={16} />
           </Link>
@@ -200,8 +209,8 @@ export default async function AboutPage() {
 
       {/* Interviews */}
       <Container className="mt-14">
-        <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">{d.interviewsEyebrow}</span>
-        <h2 className="font-serif text-2xl font-bold sm:text-3xl">{d.interviewsHeading}</h2>
+        <span className="mb-2 block text-sm font-bold text-accent">{d.interviewsEyebrow}</span>
+        <h2 className="headline text-3xl sm:text-4xl">{d.interviewsHeading}</h2>
         <p className="mt-3 max-w-2xl text-muted">{d.interviewsBody}</p>
         <div className="mt-5 flex flex-wrap gap-2">
           {d.guestTypes.map((g) => (
@@ -218,12 +227,12 @@ export default async function AboutPage() {
       {/* Podcast */}
       <Container className="mt-14">
         <div className="rounded-lg border border-border bg-surface-muted p-6 sm:p-8">
-          <span className="mb-2 block text-xs font-bold uppercase tracking-widest text-brand">{d.podcastEyebrow}</span>
-          <h2 className="font-serif text-2xl font-bold sm:text-3xl">{SITE.podcastBrand.toUpperCase()}</h2>
+          <span className="mb-2 block text-sm font-bold text-accent">{d.podcastEyebrow}</span>
+          <h2 className="headline text-3xl sm:text-4xl">{SITE.podcastBrand}</h2>
           <p className="mt-3 max-w-2xl text-muted">{d.podcastBody}</p>
           <Link
             href="/podcasts"
-            className="mt-5 inline-flex items-center gap-2 rounded-sm bg-brand px-6 py-3 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark"
+            className="mt-5 inline-flex items-center gap-2 rounded-sm bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark"
           >
             {d.explorePodcasts} <ArrowRight size={16} />
           </Link>
@@ -237,7 +246,7 @@ export default async function AboutPage() {
           {EDITORIAL_VALUES.map((v) => (
             <div key={v.title} className="rounded-lg border border-border p-5">
               <v.icon size={22} className="text-brand" />
-              <h3 className="mt-3 font-serif text-lg font-bold">{v.title}</h3>
+              <h3 className="mt-3 headline text-xl">{v.title}</h3>
               <p className="mt-1.5 text-sm text-muted">{v.body}</p>
             </div>
           ))}
@@ -257,7 +266,7 @@ export default async function AboutPage() {
                   </div>
                   <div className="min-w-0">
                     <p className="font-serif text-base font-bold">{m.name}</p>
-                    <p className="text-xs font-bold uppercase tracking-wide text-brand">{m.designation}</p>
+                    <p className="text-sm font-bold text-accent">{m.designation}</p>
                   </div>
                 </div>
                 <p className="mt-3 line-clamp-3 text-sm text-muted">{m.bio}</p>
@@ -290,21 +299,21 @@ export default async function AboutPage() {
       )}
 
       {/* CTA */}
-      <section className="mt-16 bg-brand text-white">
+      <section className="mt-16 bg-marigold text-ink">
         <Container className="flex flex-col items-center gap-4 py-12 text-center sm:py-14">
           <Megaphone size={32} />
-          <h2 className="font-serif text-2xl font-extrabold sm:text-3xl">{d.ctaHeading}</h2>
-          <p className="max-w-xl text-white/85">{d.ctaBody}</p>
+          <h2 className="headline text-3xl sm:text-4xl">{d.ctaHeading}</h2>
+          <p className="max-w-xl">{d.ctaBody}</p>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/public-voice"
-              className="rounded-sm bg-charcoal px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-black"
+              className="rounded-sm bg-ink px-7 py-3.5 text-sm font-bold text-white transition hover:bg-black"
             >
               {d.sendNewsTip}
             </Link>
             <Link
               href="/contact"
-              className="rounded-sm border-2 border-white px-7 py-3.5 text-sm font-extrabold uppercase tracking-wide text-white transition hover:bg-white hover:text-brand"
+              className="rounded-sm border-2 border-ink px-7 py-3.5 text-sm font-bold text-ink transition-colors hover:bg-ink hover:text-white"
             >
               {d.contactUs}
             </Link>

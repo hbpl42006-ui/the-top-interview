@@ -2,31 +2,31 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { MapPin, Clock } from "lucide-react";
-import { getSpecialReportBySlug, getAllSpecialReports } from "@/lib/data/specialReports";
+import { getSpecialReportBySlug } from "@/lib/data/specialReports";
 import { Container } from "@/components/ui/container";
 import { ShareButtons } from "@/components/article/share-buttons";
 import { MapEmbed } from "@/components/article/map-embed";
-import { formatDate, formatViews } from "@/lib/utils";
-import { JsonLd, breadcrumbSchema } from "@/lib/seo";
+import { formatDate, formatViews, textLang } from "@/lib/utils";
+import { JsonLd, breadcrumbSchema, pageMetadata, articleSchema } from "@/lib/seo";
 import { SITE } from "@/lib/constants";
 
-export async function generateStaticParams() {
-  const reports = await getAllSpecialReports();
-  return reports.map((r) => ({ slug: r.slug }));
-}
+// Every page reads the language cookie, so it must render per request. Pre-listing
+// slugs with generateStaticParams made these pages fail with a 500 in production.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const report = await getSpecialReportBySlug(slug);
   if (!report) return {};
-  return {
+  return pageMetadata({
     title: report.title,
     description: report.dek,
-    keywords: ["special reports India", "investigative journalism India", "in-depth reports India", report.location],
-    alternates: { canonical: `${SITE.url}/special-report/${report.slug}` },
-    openGraph: { type: "article", title: report.title, description: report.dek, images: [report.image] },
-    twitter: { card: "summary_large_image", title: report.title, description: report.dek, images: [report.image] },
-  };
+    path: `/special-report/${report.slug}`,
+    keywords: ["special report", report.location],
+    image: report.image,
+    type: "article",
+    publishedTime: report.publishedAt,
+  });
 }
 
 export default async function SpecialReportPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -35,7 +35,17 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
   if (!report) notFound();
 
   return (
-    <article className="bg-ink text-white">
+    <article className="dark bg-ink text-white">
+      <JsonLd
+        data={articleSchema({
+          path: `/special-report/${report.slug}`,
+          headline: report.title,
+          description: report.dek,
+          image: report.image,
+          publishedAt: report.publishedAt,
+          section: "Special Reports",
+        })}
+      />
       <JsonLd
         data={breadcrumbSchema([
           { label: "Home", href: "/" },
@@ -47,10 +57,10 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
         <Image src={report.image} alt={report.title} fill priority className="object-cover" sizes="100vw" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/60 to-black/30" />
         <Container className="relative flex h-full flex-col justify-end pb-10">
-          <span className="mb-3 text-xs font-bold uppercase tracking-[0.2em] text-brand-light">
+          <span className="mb-3 text-sm font-bold text-accent">
             Special Report &middot; Investigative
           </span>
-          <h1 className="max-w-3xl font-serif text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+          <h1 lang={textLang(report.title)} className="max-w-4xl headline story-title">
             {report.title}
           </h1>
           <p className="mt-3 max-w-2xl text-white/80">{report.dek}</p>
@@ -70,12 +80,12 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
         <ShareButtons title={report.title} path={`/special-report/${report.slug}`} />
 
         <div className="my-10">
-          <h2 className="mb-5 text-xs font-bold uppercase tracking-widest text-brand-light">Investigation Timeline</h2>
+          <h2 className="mb-5 text-sm font-bold text-accent">Investigation Timeline</h2>
           <ol className="space-y-4 border-l-2 border-white/15 pl-5">
             {report.timeline.map((t, i) => (
               <li key={i} className="relative">
                 <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-brand" />
-                <p className="text-xs font-bold uppercase tracking-wide text-brand-light">{t.date}</p>
+                <p className="text-sm font-bold text-accent">{t.date}</p>
                 <p className="text-sm text-white/85">{t.event}</p>
               </li>
             ))}
@@ -85,14 +95,14 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
         <div className="space-y-10 font-serif text-lg leading-relaxed text-white/90">
           {report.chapters.map((c, i) => (
             <div key={i}>
-              <h2 className="mb-3 font-sans text-xl font-extrabold text-white">{c.title}</h2>
+              <h2 className="mb-3 font-sans text-xl font-bold text-white">{c.title}</h2>
               <p>{c.body}</p>
             </div>
           ))}
         </div>
 
         <div className="mt-10">
-          <h2 className="mb-3 text-xs font-bold uppercase tracking-widest text-brand-light">Reported From</h2>
+          <h2 className="mb-3 text-sm font-bold text-accent">Reported From</h2>
           <MapEmbed query={report.location} />
         </div>
       </Container>

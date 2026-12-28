@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getAllStates } from "@/lib/data/locations";
+import { textLang } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function LocationSection() {
@@ -10,29 +10,31 @@ export async function LocationSection() {
   // Locations are supporting homepage content; an unavailable Django API
   // should not prevent the rest of the homepage from rendering.
   const states = await getAllStates({ optional: true });
+  if (states.length === 0) return null;
+
   return (
-    <section className="py-10 sm:py-12">
+    <section className="py-12 sm:py-16">
       <Container>
-        <SectionHeading eyebrow={dict.home.location.eyebrow} title={dict.home.location.title} href="/location" hrefLabel={dict.home.location.viewMap} />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionHeading title={dict.home.location.title} href="/location" hrefLabel={dict.home.location.viewMap} />
+        <ul className="grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
           {states.map((s) => (
-            <Link
-              key={s.slug}
-              href={`/location/${s.slug}`}
-              className="group flex flex-col justify-between rounded-lg border border-border bg-surface p-5 transition hover:border-brand hover:shadow-md"
-            >
-              <div>
-                <span className="flex items-center gap-2 font-serif text-lg font-bold transition group-hover:text-brand">
-                  <MapPin size={17} className="text-brand" /> {s.name}
+            <li key={s.slug} className="border-b border-border">
+              <Link href={`/location/${s.slug}`} prefetch={false} className="group flex h-full items-start justify-between gap-4 py-5">
+                <span className="min-w-0">
+                  <span lang={textLang(s.name)} className="headline block text-[1.625rem]">
+                    <span className="link-line">{s.name}</span>
+                  </span>
+                  <span className="mt-1 block text-[15px] text-muted">{s.cities.slice(0, 4).join(", ")}</span>
                 </span>
-                <p className="mt-2 text-xs text-muted">{s.cities.slice(0, 4).join(" · ")}</p>
-              </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">
-                {s.storyCount} {dict.home.location.storiesReported}
-              </p>
-            </Link>
+                {s.storyCount > 0 && (
+                  <span className="shrink-0 pt-1 text-right" aria-label={`${s.storyCount} ${dict.home.location.storiesReported}`}>
+                    <span className="font-serif text-[1.625rem] leading-none text-accent">{s.storyCount}</span>
+                  </span>
+                )}
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </Container>
     </section>
   );

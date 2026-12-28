@@ -59,21 +59,21 @@ export function ContactForm() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.fullName}</label>
+          <label className="mb-1.5 block text-sm font-bold text-muted">{d.fullName}</label>
           <input name="name" required className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand" />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.emailAddress}</label>
+          <label className="mb-1.5 block text-sm font-bold text-muted">{d.emailAddress}</label>
           <input type="email" name="email" required className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand" />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.phoneNumber}</label>
+          <label className="mb-1.5 block text-sm font-bold text-muted">{d.phoneNumber}</label>
           <input type="tel" name="phone" placeholder={d.phoneOptional} className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand" />
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.enquiryType}</label>
+          <label className="mb-1.5 block text-sm font-bold text-muted">{d.enquiryType}</label>
           <select name="department" defaultValue={initialDept} className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand">
             {CONTACT_DEPARTMENTS.map((dep) => (
               <option key={dep} value={dep}>
@@ -84,11 +84,11 @@ export function ContactForm() {
         </div>
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.subject}</label>
+        <label className="mb-1.5 block text-sm font-bold text-muted">{d.subject}</label>
         <input name="subject" required placeholder={d.subjectPlaceholder} className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand" />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">{d.message}</label>
+        <label className="mb-1.5 block text-sm font-bold text-muted">{d.message}</label>
         <textarea name="message" required rows={5} className="w-full resize-none rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand" />
       </div>
       <div>
@@ -101,7 +101,7 @@ export function ContactForm() {
             onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
           />
         </label>
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           {d.attachHint}{" "}
           <a href={`mailto:${SITE.email}`} className="text-brand hover:underline">{SITE.email}</a>.
         </p>
@@ -110,7 +110,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={status === "loading"}
-        className="rounded-sm bg-brand px-6 py-3 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark disabled:opacity-60"
+        className="rounded-sm bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60"
       >
         {status === "loading" ? d.sending : d.sendMessage}
       </button>

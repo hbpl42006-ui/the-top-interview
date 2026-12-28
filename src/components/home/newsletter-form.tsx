@@ -40,7 +40,7 @@ export function NewsletterForm({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex w-full max-w-sm gap-2">
+    <form onSubmit={handleSubmit} className="flex w-full max-w-md gap-2">
       <div className="relative flex-1">
         <Mail size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
@@ -49,16 +49,17 @@ export function NewsletterForm({ compact = false }: { compact?: boolean }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={dict.newsletter.placeholder}
+          aria-label={dict.newsletter.placeholder}
           className={cn(
-            "w-full rounded-sm border border-border bg-background py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-brand",
-            compact && "py-2"
+            "h-12 w-full rounded-sm border border-border bg-surface pl-10 pr-3 text-base text-foreground transition-colors placeholder:text-muted focus:border-charcoal",
+            compact && "h-11"
           )}
         />
       </div>
       <button
         type="submit"
         disabled={status === "loading"}
-        className="shrink-0 rounded-sm bg-brand px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark disabled:opacity-60"
+        className="shrink-0 rounded-sm bg-brand px-5 text-base font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
       >
         {status === "loading" ? dict.newsletter.subscribing : dict.newsletter.subscribe}
       </button>

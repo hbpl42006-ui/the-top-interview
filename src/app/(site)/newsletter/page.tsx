@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Mail, CheckCircle2 } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { NewsletterForm } from "@/components/home/newsletter-section";
 import { SITE } from "@/lib/constants";
 
-export const metadata: Metadata = {
-  title: `${SITE.name} Newsletter`,
-  description: "Get important ground reports, interviews and public-interest stories directly in your inbox.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Newsletter",
+  description:
+    "Get ground reports, interviews and public-interest stories from The Top Interview in your inbox.",
+  path: "/newsletter",
+});
 
 const BENEFITS = [
   "One curated email a day — no spam, no clickbait",
@@ -21,10 +24,10 @@ export default function NewsletterPage() {
     <div className="py-14 sm:py-20">
       <Container className="max-w-lg text-center">
         <Mail size={36} className="mx-auto text-brand" />
-        <span className="mt-3 block text-xs font-bold uppercase tracking-widest text-brand">
+        <span className="mt-3 block text-sm font-bold text-accent">
           {SITE.name} Newsletter
         </span>
-        <h1 className="mt-1 font-serif text-3xl font-extrabold sm:text-4xl">
+        <h1 className="mt-1 headline page-title">
           Get important stories directly in your inbox.
         </h1>
         <ul className="mx-auto mt-6 max-w-sm space-y-2 text-left text-sm text-muted">

@@ -57,3 +57,44 @@ export async function fetchApi<T>(endpoint: string, options: RequestOptions = {}
 export function apiResults<T>(data: T[] | { results?: T[] }): T[] {
   return Array.isArray(data) ? data : data.results ?? [];
 }
+
+/** Rows safe to show publicly. The API returns drafts too, so the site must filter them out. */
+export function publishedRows<T extends { status?: string }>(data: T[] | { results?: T[] }): T[] {
+  return apiResults(data).filter((row) => !row.status || row.status === "PUBLISHED");
+}
+
+/** Every row of a paginated list endpoint (the API caps each page at 20). */
+export async function fetchAllRows<T>(endpoint: string, maxPages = 50): Promise<T[]> {
+  const first = await fetchApi<T[] | { count?: number; results?: T[] }>(endpoint);
+  const rows = apiResults(first);
+  if (Array.isArray(first) || rows.length === 0) return rows;
+  const pages = Math.min(maxPages, Math.ceil((first.count ?? rows.length) / rows.length));
+  const join = endpoint.includes("?") ? "&" : "?";
+  const rest = await Promise.all(
+    Array.from({ length: pages - 1 }, (_, i) => fetchApi<{ results?: T[] }>(`${endpoint}${join}page=${i + 2}`))
+  );
+  return [...rows, ...rest.flatMap((page) => apiResults(page))];
+}
+
+/**
+ * One published record from its detail endpoint. List endpoints ignore `?slug=`
+ * for most models and leave out the body. Returns undefined only when the record
+ * is missing or unpublished; an API outage throws, so search engines see a
+ * temporary 5xx instead of a 404 that would drop the page from the index.
+ */
+export async function fetchPublishedBySlug<T extends { status?: string }>(endpoint: string, slug: string): Promise<T | undefined> {
+  let decoded = slug;
+  try {
+    decoded = decodeURIComponent(slug);
+  } catch {
+    /* not percent-encoded */
+  }
+  if (!decoded) return undefined;
+  try {
+    const row = await fetchApi<T>(`${endpoint}${encodeURIComponent(decoded)}/`);
+    return !row.status || row.status === "PUBLISHED" ? row : undefined;
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return undefined;
+    throw error;
+  }
+}

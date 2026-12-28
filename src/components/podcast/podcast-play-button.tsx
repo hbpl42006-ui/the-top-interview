@@ -11,7 +11,7 @@ export function PodcastPlayButton({ episode }: { episode: PodcastEpisode }) {
   return (
     <button
       onClick={() => play(episode)}
-      className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark"
+      className="flex items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white transition hover:bg-brand-dark"
     >
       {isActive && isPlaying ? <Pause size={16} /> : <Play size={16} />}
       {isActive && isPlaying ? "Pause Episode" : "Play Episode"}

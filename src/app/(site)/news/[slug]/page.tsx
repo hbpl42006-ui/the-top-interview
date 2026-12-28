@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { MapPin, Clock, RefreshCcw } from "lucide-react";
 import { getArticleBySlug, getRelatedArticles } from "@/lib/data/news";
-import { getReporterBySlug } from "@/lib/data/reporters";
+import { getStoryReporter } from "@/lib/data/reporters";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -15,9 +15,9 @@ import { AuthorBox } from "@/components/article/author-box";
 import { RelatedStories } from "@/components/article/related-stories";
 import { VideoEmbed } from "@/components/article/video-embed";
 import { CommentsSection } from "@/components/article/comments-section";
-import { formatDateTime, formatViews, categorySlug } from "@/lib/utils";
+import { formatDateTime, formatViews, categorySlug, textLang } from "@/lib/utils";
 import { AdSlot } from "@/components/ads/ad-slot";
-import { JsonLd, newsArticleSchema, breadcrumbSchema } from "@/lib/seo";
+import { JsonLd, articleSchema, breadcrumbSchema, pageMetadata } from "@/lib/seo";
 import { SITE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -26,20 +26,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
   if (!article) return {};
-  return {
+  return pageMetadata({
     title: article.headline,
-    description: article.excerpt,
-    keywords: ["latest news India", article.category, ...article.tags, ...(article.location ? [article.location] : [])],
-    alternates: { canonical: `${SITE.url}/news/${article.slug}` },
-    openGraph: {
-      type: "article",
-      title: article.headline,
-      description: article.excerpt,
-      images: [article.image],
-      publishedTime: article.publishedAt,
-    },
-    twitter: { card: "summary_large_image", title: article.headline, description: article.excerpt, images: [article.image] },
-  };
+    description: article.excerpt || article.subheadline,
+    path: `/news/${article.slug}`,
+    keywords: [article.category, article.location ?? "", ...article.tags],
+    image: article.image,
+    type: "article",
+    publishedTime: article.publishedAt,
+    modifiedTime: article.updatedAt,
+    authors: article.reporterName ? [article.reporterName] : undefined,
+  });
 }
 
 export default async function NewsArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -48,13 +45,24 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
   if (!article) notFound();
 
   const [reporter, related] = await Promise.all([
-    getReporterBySlug(article.reporter),
+    getStoryReporter(article.reporter),
     getRelatedArticles(article),
   ]);
 
   return (
-    <article className="py-6 sm:py-10">
-      <JsonLd data={newsArticleSchema(article)} />
+    <article className="bg-surface py-6 sm:py-10">
+      <div aria-hidden className="reading-progress" />
+      <JsonLd data={articleSchema({
+          path: `/news/${article.slug}`,
+          headline: article.headline,
+          description: article.excerpt,
+          image: article.image,
+          publishedAt: article.publishedAt,
+          updatedAt: article.updatedAt,
+          authorName: reporter?.name ?? article.reporterName,
+          authorSlug: reporter?.slug,
+          section: article.category,
+        })} />
       <JsonLd
         data={breadcrumbSchema([
           { label: "Home", href: "/" },
@@ -62,7 +70,7 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
           { label: article.headline, href: `/news/${article.slug}` },
         ])}
       />
-      <Container className="max-w-3xl">
+      <Container className="max-w-5xl">
         <Breadcrumb
           items={[
             { label: "Home", href: "/" },
@@ -80,7 +88,7 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
           {article.factCheck && <FactCheckBadge status={article.factCheck} />}
         </div>
 
-        <h1 className="mt-3 font-serif text-3xl font-extrabold leading-tight sm:text-4xl">{article.headline}</h1>
+        <h1 lang={textLang(article.headline)} className="headline story-title mt-5">{article.headline}</h1>
         <p className="mt-3 text-lg text-muted">{article.subheadline}</p>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
@@ -91,8 +99,8 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
               </div>
             )}
             <div className="text-sm">
-              <p className="font-bold">{reporter?.name ?? article.reporter}</p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+              <p className="font-bold">{reporter?.name ?? article.reporterName}</p>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                 <span className="flex items-center gap-1">
                   <Clock size={11} /> {formatDateTime(article.publishedAt)}
                 </span>
@@ -112,15 +120,18 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
           <ShareButtons title={article.headline} path={`/news/${article.slug}`} />
         </div>
 
-        <div className="relative my-6 aspect-video w-full overflow-hidden rounded-lg bg-charcoal">
-          <Image src={article.image} alt={article.headline} fill priority className="object-cover" sizes="768px" />
+        <div className="relative mt-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
+          <Image src={article.image} alt={article.headline} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
         </div>
 
+      </Container>
+
+      <Container className="max-w-3xl">
         <StoryFacts
           what={article.excerpt}
           where={`${article.location ?? article.state ?? "N/A"}${article.state ? `, ${article.state}` : ""}`}
           when={formatDateTime(article.publishedAt)}
-          who={reporter?.name ?? article.reporter}
+          who={reporter?.name ?? article.reporterName}
           whyItMatters={article.keyPoints?.[0] ?? "This story affects the community directly involved and reflects a broader public issue worth tracking."}
         />
 
@@ -128,17 +139,17 @@ export default async function NewsArticlePage({ params }: { params: Promise<{ sl
 
         <ArticleBody paragraphs={article.body} quote={article.quote} keyPoints={article.keyPoints} />
 
-        <AdSlot label="Advertisement" size="banner" className="mb-8" />
+        <AdSlot size="banner" className="mb-8" />
 
         <div className="mb-8 flex flex-wrap gap-2">
           {article.tags.map((t) => (
-            <span key={t} className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+            <span key={t} className="rounded-full border border-border px-3 py-1 text-sm text-muted">
               #{t}
             </span>
           ))}
         </div>
 
-        <p className="mb-8 text-xs text-muted">{formatViews(article.views)} views &middot; {article.readMinutes} min read</p>
+        <p className="mb-8 text-sm text-muted">{formatViews(article.views)} views &middot; {article.readMinutes} min read</p>
 
         {reporter && <div className="mb-10"><AuthorBox reporter={reporter} /></div>}
 

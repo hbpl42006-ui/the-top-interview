@@ -1,4 +1,4 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchAllRows, fetchPublishedBySlug } from "@/lib/api/client";
 
 export interface CommentRow {
   id: string;
@@ -10,8 +10,14 @@ export interface CommentRow {
 
 export async function getApprovedComments(articleSlug: string): Promise<CommentRow[]> {
   try {
-    const data = await fetchApi<any>(`/api/news/comments/?article__slug=${articleSlug}&status=APPROVED`);
-    const rows = Array.isArray(data) ? data : data.results || [];
+    // The API ignores filters here and returns pending and rejected comments from
+    // every story, so match the article and status ourselves.
+    const [article, all] = await Promise.all([
+      fetchPublishedBySlug<{ id: string; status?: string }>("/api/news/articles/", articleSlug),
+      fetchAllRows<any>("/api/news/comments/"),
+    ]);
+    if (!article) return [];
+    const rows = all.filter((c) => c.status === "APPROVED" && c.article === article.id);
     return rows.map((r: any) => ({
       ...r,
       name: r.authorName || r.name || "",

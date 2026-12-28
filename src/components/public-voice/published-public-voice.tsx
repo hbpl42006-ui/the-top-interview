@@ -138,11 +138,11 @@ export function PublishedPublicVoice() {
 
           <div className="p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-bold uppercase tracking-wide text-brand">
+              <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-accent">
                 {item.category}
               </span>
 
-              <span className="rounded-full border border-border px-3 py-1 text-xs font-semibold">
+              <span className="rounded-full border border-border px-3 py-1 text-sm font-semibold">
                 Public Voice
               </span>
             </div>
@@ -151,7 +151,7 @@ export function PublishedPublicVoice() {
               {item.description}
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-4 text-xs text-muted">
+            <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-4 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
                 <UserRound size={14} />
                 {item.name}

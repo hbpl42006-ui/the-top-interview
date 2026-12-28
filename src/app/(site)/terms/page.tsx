@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 import { SITE } from "@/lib/constants";
 
-export const metadata: Metadata = { title: "Terms & Conditions" };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms & Conditions",
+  description:
+    "The terms for using The Top Interview website, its content, comments and user submissions.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

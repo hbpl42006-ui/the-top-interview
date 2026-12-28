@@ -1,6 +1,7 @@
 import { MessageCircle, Send } from "lucide-react";
 import { FaYoutube, FaInstagram, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Container } from "@/components/ui/container";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { SITE, SOCIAL_LINKS } from "@/lib/constants";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
@@ -26,13 +27,10 @@ const STATS: Record<string, string> = {
 export async function FollowSection() {
   const dict = getDictionary(await getLocale());
   return (
-    <section className="py-10 sm:py-12">
+    <section className="py-12 sm:py-16">
       <Container>
-        <div className="mb-6 text-center">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-widest text-brand">{dict.home.followSection.eyebrow}</span>
-          <h2 className="font-serif text-2xl font-bold sm:text-3xl">{dict.home.followSection.title}</h2>
-        </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <SectionHeading title={dict.home.followSection.title} className="mb-2" />
+        <div className="grid grid-cols-1 gap-x-10 sm:grid-cols-2 lg:grid-cols-4">
           {SOCIAL_LINKS.map((s) => {
             const Icon = ICONS[s.icon];
             return (
@@ -42,13 +40,15 @@ export async function FollowSection() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${s.label} — The Top Interview`}
-                className="group flex flex-col items-center gap-2 rounded-lg border border-border bg-surface p-5 text-center transition hover:border-brand hover:shadow-md"
+                className="group flex items-center gap-4 border-b border-border py-4"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-muted text-foreground transition group-hover:bg-brand group-hover:text-white">
-                  {Icon && <Icon size={20} />}
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-charcoal text-background transition-colors group-hover:bg-brand group-hover:text-white">
+                  {Icon && <Icon size={19} />}
                 </span>
-                <span className="text-sm font-bold">{s.label}</span>
-                <span className="text-xs text-muted">{STATS[s.label] ?? SITE.name}</span>
+                <span className="min-w-0">
+                  <span className="block font-bold leading-snug">{s.label}</span>
+                  <span className="block text-sm text-muted">{STATS[s.label] ?? SITE.name}</span>
+                </span>
               </a>
             );
           })}

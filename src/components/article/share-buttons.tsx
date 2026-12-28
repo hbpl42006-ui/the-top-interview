@@ -72,7 +72,7 @@ export function ShareButtons({ title, path }: { title: string; path: string }) {
       </button>
       <a
         href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Error report: ${title}`)}`}
-        className="ml-1 flex items-center gap-1.5 text-xs font-semibold text-muted transition hover:text-brand"
+        className="ml-1 flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-brand"
       >
         <Flag size={13} /> Report an Error
       </a>

@@ -7,12 +7,15 @@ export { NewsletterForm };
 export async function NewsletterSection() {
   const dict = getDictionary(await getLocale());
   return (
-    <section className="border-y border-border bg-ink text-white">
-      <Container className="flex flex-col items-center gap-4 py-12 text-center">
-        <span className="text-xs font-bold uppercase tracking-widest text-brand-light">{dict.newsletter.eyebrow}</span>
-        <h2 className="font-serif text-2xl font-bold sm:text-3xl">{dict.newsletter.heading}</h2>
-        <p className="max-w-xl text-sm text-white/70">{dict.newsletter.body}</p>
-        <NewsletterForm />
+    <section className="bg-surface">
+      <Container className="grid items-center gap-x-10 gap-y-6 py-14 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <h2 className="headline text-3xl sm:text-4xl">{dict.newsletter.heading}</h2>
+          <p className="mt-3 max-w-[60ch] text-muted">{dict.newsletter.body}</p>
+        </div>
+        <div className="lg:col-span-5 lg:justify-self-end">
+          <NewsletterForm />
+        </div>
       </Container>
     </section>
   );

@@ -11,11 +11,11 @@ export function AuthorBox({ reporter }: { reporter: Reporter }) {
         <Image src={reporter.photo} alt={reporter.name} fill className="object-cover" sizes="64px" />
       </div>
       <div className="flex-1">
-        <Link href={`/reporter/${reporter.slug}`} className="font-serif text-lg font-bold hover:text-brand">
+        <Link href={`/reporter/${reporter.slug}`} className="headline text-xl hover:text-brand">
           {reporter.name}
         </Link>
         <p className="text-sm text-muted">{reporter.designation}</p>
-        <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
+        <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
           <MapPin size={12} /> {reporter.location}
         </p>
       </div>

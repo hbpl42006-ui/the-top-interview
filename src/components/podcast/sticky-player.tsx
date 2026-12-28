@@ -30,10 +30,10 @@ export function StickyPlayer() {
               className="rounded-lg object-cover shadow-md"
             />
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-brand">
+              <p className="text-sm font-bold text-accent">
                 Episode {currentEpisode.episodeNumber}
               </p>
-              <h3 className="font-serif text-lg font-bold">{currentEpisode.title}</h3>
+              <h3 className="headline text-xl">{currentEpisode.title}</h3>
               <p className="text-sm text-muted">{currentEpisode.guest}</p>
             </div>
           </div>
@@ -50,7 +50,7 @@ export function StickyPlayer() {
         />
         <div className="hidden min-w-0 shrink-0 sm:block sm:w-40 md:w-56">
           <p className="truncate text-sm font-semibold">{currentEpisode.title}</p>
-          <p className="truncate text-xs text-muted">{currentEpisode.guest}</p>
+          <p className="truncate text-sm text-muted">{currentEpisode.guest}</p>
         </div>
 
         <button onClick={prev} aria-label="Previous episode" className="hidden h-8 w-8 items-center justify-center rounded-full transition hover:bg-surface-muted sm:flex">
@@ -68,7 +68,7 @@ export function StickyPlayer() {
         </button>
 
         <div className="flex flex-1 items-center gap-2">
-          <span className="hidden w-9 shrink-0 text-right text-[11px] tabular-nums text-muted sm:block">
+          <span className="hidden w-9 shrink-0 text-right text-sm tabular-nums text-muted sm:block">
             {formatTime(progress)}
           </span>
           <input
@@ -80,7 +80,7 @@ export function StickyPlayer() {
             className="h-1 w-full flex-1 cursor-pointer accent-brand"
             aria-label="Seek"
           />
-          <span className="hidden w-9 shrink-0 text-[11px] tabular-nums text-muted sm:block">
+          <span className="hidden w-9 shrink-0 text-sm tabular-nums text-muted sm:block">
             {formatTime(duration)}
           </span>
         </div>

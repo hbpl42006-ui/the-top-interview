@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 
-export const metadata: Metadata = { title: "Corrections Policy" };
+export const metadata: Metadata = pageMetadata({
+  title: "Corrections Policy",
+  description:
+    "How The Top Interview corrects mistakes in published stories, and how you can report an error.",
+  path: "/corrections-policy",
+});
 
 export default function CorrectionsPolicyPage() {
   return (

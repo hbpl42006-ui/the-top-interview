@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { LegalPage } from "@/components/legal/legal-page";
 
-export const metadata: Metadata = { title: "Editorial Policy" };
+export const metadata: Metadata = pageMetadata({
+  title: "Editorial Policy",
+  description:
+    "How The Top Interview sources, verifies and publishes its reporting, and keeps news separate from opinion and advertising.",
+  path: "/editorial-policy",
+});
 
 export default function EditorialPolicyPage() {
   return (

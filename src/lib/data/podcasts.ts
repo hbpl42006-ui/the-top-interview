@@ -1,4 +1,4 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
 import { PodcastEpisode } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
@@ -24,9 +24,7 @@ function mapEpisode(e: any): PodcastEpisode {
 
 export async function getAllEpisodes(): Promise<PodcastEpisode[]> {
   try {
-    const data = await fetchApi<any>('/api/media_content/podcasts/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapEpisode);
+    return publishedRows<any>(await fetchApi<any>('/api/media/episodes/')).map(mapEpisode);
   } catch (e) {
     return [];
   }
@@ -55,7 +53,7 @@ export interface AdminPodcastRow {
 
 export async function getAllEpisodesForAdmin(token?: string): Promise<AdminPodcastRow[]> {
   try {
-    const data = await fetchApi<any>('/api/media_content/podcasts/', { token });
+    const data = await fetchApi<any>('/api/media/episodes/', { token });
     const rows = Array.isArray(data) ? data : data.results || [];
     return rows.map((r: any) => ({
       ...r,
@@ -77,62 +75,27 @@ export async function getAllEpisodesForAdmin(token?: string): Promise<AdminPodca
 }
 
 export async function getEpisodeBySlug(slug: string): Promise<PodcastEpisode | undefined> {
-  try {
-    const data = await fetchApi<any>(`/api/media_content/podcasts/?slug=${slug}`);
-    const rows = Array.isArray(data) ? data : data.results || [];
-    if (!rows.length) return undefined;
-    return mapEpisode(rows[0]);
-  } catch (e) {
-    return undefined;
-  }
+  const row = await fetchPublishedBySlug<any>("/api/media/episodes/", slug);
+  return row && mapEpisode(row);
 }
 
 export async function getLatestEpisodes(limit = 4): Promise<PodcastEpisode[]> {
-  try {
-    const data = await fetchApi<any>('/api/media_content/podcasts/');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.slice(0, limit).map(mapEpisode);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllEpisodes()).slice(0, limit);
 }
 
+// The API does not support filtering episodes, so these work from the full list.
 export async function getPopularEpisodes(limit = 4): Promise<PodcastEpisode[]> {
-  try {
-    const data = await fetchApi<any>('/api/media_content/podcasts/?ordering=-plays');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.slice(0, limit).map(mapEpisode);
-  } catch (e) {
-    return [];
-  }
+  return [...(await getAllEpisodes())].sort((a, b) => b.plays - a.plays).slice(0, limit);
 }
 
 export async function getFeaturedEpisodes(): Promise<PodcastEpisode[]> {
-  try {
-    const data = await fetchApi<any>('/api/media_content/podcasts/?featured=true');
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map(mapEpisode);
-  } catch (e) {
-    return [];
-  }
+  return (await getAllEpisodes()).filter((e) => e.featured);
 }
 
 export async function getRelatedEpisodes(current: PodcastEpisode, limit = 3): Promise<PodcastEpisode[]> {
-  try {
-    const data = await fetchApi<any>(`/api/media_content/podcasts/?category=${encodeURIComponent(current.category)}`);
-    let rows = Array.isArray(data) ? data : data.results || [];
-    rows = rows.filter((r: any) => r.slug !== current.slug);
-    
-    if (rows.length > 0) return rows.slice(0, limit).map(mapEpisode);
-
-    const fallbackData = await fetchApi<any>('/api/media_content/podcasts/');
-    let fallbackRows = Array.isArray(fallbackData) ? fallbackData : fallbackData.results || [];
-    fallbackRows = fallbackRows.filter((r: any) => r.slug !== current.slug);
-    
-    return fallbackRows.slice(0, limit).map(mapEpisode);
-  } catch (e) {
-    return [];
-  }
+  const others = (await getAllEpisodes()).filter((e) => e.slug !== current.slug);
+  const sameCategory = others.filter((e) => e.category === current.category);
+  return (sameCategory.length > 0 ? sameCategory : others).slice(0, limit);
 }
 
 export const podcastCategories = ["Education", "Ground Reports", "Business", "Social Issues", "Politics", "Environment"];

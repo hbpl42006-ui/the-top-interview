@@ -1,92 +1,107 @@
-﻿import type { MetadataRoute } from "next";
-import { CATEGORIES } from "@/lib/constants";
-import { apiResults, fetchApi } from "@/lib/api/client";
+import type { MetadataRoute } from "next";
+import { CATEGORIES, SITE } from "@/lib/constants";
+import { fetchAllRows } from "@/lib/api/client";
+import { getAllVideos } from "@/lib/data/videos";
 import { categorySlug } from "@/lib/utils";
 
-const BASE_URL = "https://www.thetopinterview.com";
-
-// Refresh published URLs without requiring another deployment.
-export const revalidate = 3600;
+// Built per request (API responses are cached for a minute), so new stories
+// appear without another deployment.
 export const dynamic = "force-dynamic";
 
+interface Row {
+  slug: string;
+  status?: string;
+  updatedAt?: string;
+  publishedAt?: string | null;
+  createdAt?: string;
+  category?: { name: string } | string;
+}
+interface StateRow {
+  slug: string;
+  storyCount?: number;
+}
+
+const STATIC_PATHS = [
+  "/",
+  "/news",
+  "/ground-reports",
+  "/interviews",
+  "/podcasts",
+  "/videos",
+  "/special-reports",
+  "/category",
+  "/location",
+  "/trending",
+  "/about",
+  "/contact",
+  "/public-voice",
+  "/newsletter",
+  "/privacy-policy",
+  "/terms",
+  "/disclaimer",
+  "/editorial-policy",
+  "/corrections-policy",
+  "/fact-check-policy",
+];
+
+/** One failing section must not take the whole sitemap down. */
+async function load<T>(endpoint: string): Promise<T[]> {
+  try {
+    return await fetchAllRows<T>(endpoint);
+  } catch (error) {
+    console.error(`Sitemap: could not load ${endpoint}`, error);
+    return [];
+  }
+}
+
+/** Only list pages that open: published, and not scheduled for later. */
+function isLive(row: Row) {
+  const published = !row.status || row.status === "PUBLISHED";
+  return published && Boolean(row.slug?.trim()) && !(row.publishedAt && new Date(row.publishedAt) > new Date());
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticRoutes = [
-    "",
-    "/news",
-    "/ground-reports",
-    "/interviews",
-    "/podcasts",
-    "/videos",
-    "/special-reports",
-    "/category",
-    "/location",
-    "/trending",
-    "/about",
-    "/contact",
-    "/public-voice",
-    "/newsletter",
-    "/privacy-policy",
-    "/terms",
-    "/disclaimer",
-    "/editorial-policy",
-    "/corrections-policy",
-    "/fact-check-policy",
-  ].map((path) => ({ url: `${BASE_URL}${path}` }));
-
-  // The public data layer allows PUBLISHED records with a null publishedAt.
-  // Also exclude future dates, even if a record was marked PUBLISHED early.
-  const [newsData, groundReportsData, interviewsData, episodesData, videosData, specialReportsData, categoriesData, statesData, reportersData] = await Promise.all([
-    fetchApi<SitemapRow[]>("/api/news/articles/?status=PUBLISHED"),
-    fetchApi<SitemapRow[]>("/api/news/ground-reports/?status=PUBLISHED"),
-    fetchApi<SitemapRow[]>("/api/media/interviews/?status=PUBLISHED"),
-    fetchApi<SitemapRow[]>("/api/media/episodes/?status=PUBLISHED"),
-    fetchApi<SitemapRow[]>("/api/media/videos/?status=PUBLISHED"),
-    fetchApi<SitemapRow[]>("/api/news/special-reports/?status=PUBLISHED"),
-    fetchApi<CategoryRow[]>("/api/core/categories/"),
-    fetchApi<SitemapRow[]>("/api/core/states/"),
-    fetchApi<SitemapRow[]>("/api/news/reporters/").catch((error): SitemapRow[] => {
-      // A sitemap without reporter entries is preferable to failing the whole
-      // sitemap when the optional Django reporter endpoint is unavailable.
-      if (process.env.NODE_ENV !== "production") console.warn("Failed to fetch reporters for sitemap:", error);
-      return [];
-    }),
+  const [news, groundReports, interviews, episodes, videos, specialReports, states, reporters] = await Promise.all([
+    load<Row>("/api/news/articles/"),
+    load<Row>("/api/news/ground-reports/"),
+    load<Row>("/api/media/interviews/"),
+    load<Row>("/api/media/episodes/"),
+    getAllVideos(),
+    load<Row>("/api/news/special-reports/"),
+    load<StateRow>("/api/core/states/"),
+    load<Row>("/api/news/reporters/"),
   ]);
-  const news = apiResults(newsData), groundReports = apiResults(groundReportsData), interviews = apiResults(interviewsData);
-  const episodes = apiResults(episodesData), videos = apiResults(videosData), specialReports = apiResults(specialReportsData);
-  const categories = apiResults(categoriesData), states = apiResults(statesData), reporters = apiResults(reportersData);
 
-  function entries(
-    path: string,
-    rows: SitemapRow[],
-  ): MetadataRoute.Sitemap {
-    return rows.filter((row) => row.slug.trim().length > 0).map((row) => {
-      const lastModified = row.updatedAt ?? row.publishedAt;
+  const entries = (path: string, rows: Row[]): MetadataRoute.Sitemap =>
+    rows.filter(isLive).map((row) => {
+      const lastModified = row.updatedAt ?? row.publishedAt ?? row.createdAt;
       return {
-        url: `${BASE_URL}/${path}/${encodeURIComponent(row.slug)}`,
+        url: `${SITE.url}/${path}/${encodeURIComponent(row.slug)}`,
         ...(lastModified ? { lastModified } : {}),
       };
     });
-  }
 
-  // The category route resolves names from CATEGORIES, not arbitrary DB slugs.
-  // Keep database slugs only when they resolve to the same category page.
-  const routableCategories = categories.filter((category) =>
-    CATEGORIES.some((name) => name === category.name && categorySlug(name) === category.slug),
+  // Empty category and location pages are thin content, so leave them out until they have a story.
+  const usedCategories = new Set(
+    news.filter(isLive).map((row) => (typeof row.category === "object" ? row.category.name : row.category))
   );
+  const categoryPages = CATEGORIES.filter((name) => usedCategories.has(name)).map((name) => ({
+    url: `${SITE.url}/category/${categorySlug(name)}`,
+  }));
+  const locationPages = states
+    .filter((state) => (state.storyCount ?? 0) > 0)
+    .map((state) => ({ url: `${SITE.url}/location/${encodeURIComponent(state.slug)}` }));
 
   return [
-    ...staticRoutes,
+    ...STATIC_PATHS.map((path) => ({ url: `${SITE.url}${path}` })),
     ...entries("news", news),
     ...entries("ground-report", groundReports),
     ...entries("interview", interviews),
     ...entries("podcast", episodes),
     ...entries("video", videos),
     ...entries("special-report", specialReports),
-    ...entries("category", routableCategories),
-    ...entries("location", states),
+    ...categoryPages,
+    ...locationPages,
     ...entries("reporter", reporters),
   ];
 }
-
-interface SitemapRow { slug: string; updatedAt?: string; publishedAt?: string | null }
-interface CategoryRow { slug: string; name: string }

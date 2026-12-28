@@ -1,19 +1,31 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { NewsCard } from "@/components/cards/news-card";
 import { Pagination } from "@/components/ui/pagination";
 import { getPaginatedNews } from "@/lib/data/news";
 import { CATEGORIES } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { categorySlug, cn } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
-export const metadata: Metadata = {
-  title: "Latest News",
-  description: "Breaking news, local reporting, politics, business and more from The Top Interview.",
-  keywords: ["latest news India", "breaking news India", "Indian news", "current affairs India", "national news India", "latest headlines India"],
-  alternates: { canonical: "/news" },
-};
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; page?: string }>;
+}): Promise<Metadata> {
+  const { category, page } = await searchParams;
+  const currentPage = Math.max(1, Number(page) || 1);
+  const known = CATEGORIES.find((c) => c === category);
+  // Page 2 and later list different stories, so each is its own canonical page.
+  // A category filter shows the same stories as that category's own page.
+  const path = known ? `/category/${categorySlug(known)}` : currentPage > 1 ? `/news?page=${currentPage}` : "/news";
+  return pageMetadata({
+    title: currentPage > 1 ? `Latest News, Page ${currentPage}` : "Latest News",
+    description: "Latest news from The Top Interview: local reporting, politics, education, business and public issues from Uttar Pradesh and across India.",
+    path,
+  });
+}
 
 export default async function NewsPage({
   searchParams,
@@ -22,21 +34,21 @@ export default async function NewsPage({
 }) {
   const { category, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
-  const { items, totalPages } = await getPaginatedNews({ page: currentPage, pageSize: 12, category });
+  const { items, totalPages } = await getPaginatedNews({ page: currentPage, category });
   const dict = getDictionary(await getLocale());
   const d = dict.listingPages.news;
 
   return (
     <div className="py-8 sm:py-10">
       <Container>
-        <h1 className="font-serif text-3xl font-extrabold sm:text-4xl">{d.heading}</h1>
+        <h1 className="headline page-title">{d.heading}</h1>
         <p className="mt-2 max-w-2xl text-muted">{d.intro}</p>
 
         <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-6">
           <Link
             href="/news"
             className={cn(
-              "rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition",
+              "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
               !category ? "border-brand bg-brand text-white" : "border-border text-muted hover:border-brand hover:text-brand"
             )}
           >
@@ -47,7 +59,7 @@ export default async function NewsPage({
               key={c}
               href={{ pathname: "/news", query: { category: c } }}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-xs font-bold uppercase tracking-wide transition",
+                "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
                 category === c ? "border-brand bg-brand text-white" : "border-border text-muted hover:border-brand hover:text-brand"
               )}
             >

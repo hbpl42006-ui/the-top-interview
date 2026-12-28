@@ -13,7 +13,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       body: await request.text()
     });
 
-    return proxyToDjango(mappedRequest, `/api/media_content/episodes/${id}/`);
+    return proxyToDjango(mappedRequest, `/api/media/episodes/${id}/`);
   } catch (error: any) {
     if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });
@@ -30,7 +30,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       headers: request.headers
     });
     
-    return proxyToDjango(deleteRequest, `/api/media_content/episodes/${id}/`);
+    return proxyToDjango(deleteRequest, `/api/media/episodes/${id}/`);
   } catch (error: any) {
     if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

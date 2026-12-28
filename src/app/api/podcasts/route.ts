@@ -28,13 +28,13 @@ export async function POST(request: NextRequest) {
 
     // Get or create the default podcast
     let podcast_id = null;
-    const podRes = await fetch(`${API_URL}/api/media_content/podcasts/?slug=the-top-interview-podcasts`, { headers });
+    const podRes = await fetch(`${API_URL}/api/media/podcasts/?slug=the-top-interview-podcasts`, { headers });
     const podData = await podRes.json();
     
     if (podData.results && podData.results.length > 0) {
       podcast_id = podData.results[0].id;
     } else {
-      const createPodRes = await fetch(`${API_URL}/api/media_content/podcasts/`, {
+      const createPodRes = await fetch(`${API_URL}/api/media/podcasts/`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ slug: "the-top-interview-podcasts", name: "The Top Interview Podcasts" }),
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(djangoBody)
     });
 
-    return proxyToDjango(mappedRequest, '/api/media_content/episodes/');
+    return proxyToDjango(mappedRequest, '/api/media/episodes/');
   } catch (error: any) {
     if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

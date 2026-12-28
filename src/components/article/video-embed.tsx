@@ -1,6 +1,6 @@
 export function VideoEmbed({ src, title }: { src: string; title: string }) {
   return (
-    <div className="relative my-6 aspect-video w-full overflow-hidden rounded-lg bg-charcoal">
+    <div className="relative my-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
       <iframe
         src={src}
         title={title}

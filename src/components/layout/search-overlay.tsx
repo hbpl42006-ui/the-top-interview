@@ -73,7 +73,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
           <div className="space-y-8">
             {recent.length > 0 && (
               <div>
-                <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+                <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
                   <Clock size={14} /> {dict.searchOverlay.recentSearches}
                 </h3>
                 <div className="flex flex-wrap gap-2">
@@ -90,7 +90,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
               </div>
             )}
             <div>
-              <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted">
+              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
                 <TrendingUp size={14} /> {dict.searchOverlay.popularSearches}
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -122,7 +122,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                   <span className="font-medium">{r.title}</span>
                   <span
                     className={cn(
-                      "shrink-0 rounded-sm bg-surface-muted px-2 py-0.5 text-[11px] font-bold uppercase text-muted"
+                      "shrink-0 rounded-sm bg-surface-muted px-2 py-0.5 text-sm font-bold text-muted"
                     )}
                   >
                     {r.type}

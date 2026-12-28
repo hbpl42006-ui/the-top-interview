@@ -3,7 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { MapPin, Clock, Mic2 } from "lucide-react";
 import { getGroundReportBySlug, getRelatedGroundReports } from "@/lib/data/groundReports";
-import { getReporterBySlug } from "@/lib/data/reporters";
+import { getStoryReporter } from "@/lib/data/reporters";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -15,8 +15,8 @@ import { VideoEmbed } from "@/components/article/video-embed";
 import { MapEmbed } from "@/components/article/map-embed";
 import { CommentsSection } from "@/components/article/comments-section";
 import { GroundReportCard } from "@/components/cards/ground-report-card";
-import { formatDateTime, formatViews } from "@/lib/utils";
-import { JsonLd, breadcrumbSchema, videoObjectSchema } from "@/lib/seo";
+import { formatDateTime, formatViews, textLang } from "@/lib/utils";
+import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
 import { SITE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -25,14 +25,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const report = await getGroundReportBySlug(slug);
   if (!report) return {};
-  return {
+  return pageMetadata({
     title: report.headline,
     description: report.excerpt,
-    keywords: ["ground reports India", "ground journalism India", report.category, report.location, ...report.tags],
-    alternates: { canonical: `${SITE.url}/ground-report/${report.slug}` },
-    openGraph: { type: "article", title: report.headline, description: report.excerpt, images: [report.image] },
-    twitter: { card: "summary_large_image", title: report.headline, description: report.excerpt, images: [report.image] },
-  };
+    path: `/ground-report/${report.slug}`,
+    keywords: ["ground report", report.location, ...report.tags],
+    image: report.image,
+    type: "article",
+    publishedTime: report.publishedAt,
+    authors: report.reporterName ? [report.reporterName] : undefined,
+  });
 }
 
 export default async function GroundReportPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -41,12 +43,25 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
   if (!report) notFound();
 
   const [reporter, relatedFallback] = await Promise.all([
-    getReporterBySlug(report.reporter),
+    getStoryReporter(report.reporter),
     getRelatedGroundReports(report),
   ]);
 
   return (
-    <article className="py-6 sm:py-10">
+    <article className="bg-surface py-6 sm:py-10">
+      <div aria-hidden className="reading-progress" />
+      <JsonLd
+        data={articleSchema({
+          path: `/ground-report/${report.slug}`,
+          headline: report.headline,
+          description: report.excerpt,
+          image: report.image,
+          publishedAt: report.publishedAt,
+          authorName: reporter?.name ?? report.reporterName,
+          authorSlug: reporter?.slug,
+          section: "Ground Reports",
+        })}
+      />
       {report.videoUrl && (
         <JsonLd
           data={videoObjectSchema({
@@ -65,15 +80,15 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
           { label: report.headline, href: `/ground-report/${report.slug}` },
         ])}
       />
-      <Container className="max-w-3xl">
+      <Container className="max-w-5xl">
         <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Ground Reports", href: "/ground-reports" }, { label: report.headline }]} />
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Badge variant="brand">🔴 Ground Report</Badge>
+          <Badge variant="brand">Ground Report</Badge>
           <Badge variant="outline">{report.state}</Badge>
         </div>
 
-        <h1 className="mt-3 font-serif text-3xl font-extrabold leading-tight sm:text-4xl">{report.headline}</h1>
+        <h1 lang={textLang(report.headline)} className="headline story-title mt-5">{report.headline}</h1>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-border py-4">
           <div className="flex items-center gap-3">
@@ -84,9 +99,9 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
             )}
             <div className="text-sm">
               <p className="flex items-center gap-1.5 font-bold">
-                <Mic2 size={13} className="text-brand" /> {reporter?.name ?? report.reporter}
+                <Mic2 size={13} className="text-brand" /> {reporter?.name ?? report.reporterName}
               </p>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                 <span className="flex items-center gap-1">
                   <Clock size={11} /> {formatDateTime(report.publishedAt)}
                 </span>
@@ -102,39 +117,42 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
         {report.videoUrl ? (
           <VideoEmbed src={report.videoUrl} title={report.headline} />
         ) : (
-          <div className="relative my-6 aspect-video w-full overflow-hidden rounded-lg bg-charcoal">
-            <Image src={report.image} alt={report.headline} fill priority className="object-cover" sizes="768px" />
+          <div className="relative my-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
+            <Image src={report.image} alt={report.headline} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
           </div>
         )}
 
+      </Container>
+
+      <Container className="max-w-3xl">
         <StoryFacts
           what={report.excerpt}
           where={`${report.location}, ${report.state}`}
           when={formatDateTime(report.publishedAt)}
-          who={reporter?.name ?? report.reporter}
+          who={reporter?.name ?? report.reporterName}
           whyItMatters="This ground report brings first-hand, on-location testimony from the community directly affected."
         />
 
         <ArticleBody paragraphs={report.body} />
 
-        <p className="mb-2 text-xs font-bold uppercase tracking-widest text-brand">Location</p>
+        <p className="mb-2 text-sm font-bold text-accent">Location</p>
         <MapEmbed query={report.mapQuery} />
 
         <div className="mb-8 flex flex-wrap gap-2">
           {report.tags.map((t) => (
-            <span key={t} className="rounded-full border border-border px-3 py-1 text-xs text-muted">
+            <span key={t} className="rounded-full border border-border px-3 py-1 text-sm text-muted">
               #{t}
             </span>
           ))}
         </div>
 
-        <p className="mb-8 text-xs text-muted">{formatViews(report.views)} views</p>
+        <p className="mb-8 text-sm text-muted">{formatViews(report.views)} views</p>
 
         {reporter && <div className="mb-10"><AuthorBox reporter={reporter} /></div>}
 
         <div className="mb-10 border-t border-border pt-8">
-          <h2 className="mb-5 font-serif text-xl font-bold">More Ground Reports</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+          <h2 className="mb-5 headline text-2xl">More Ground Reports</h2>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
             {relatedFallback.map((r) => (
               <GroundReportCard key={r.slug} report={r} />
             ))}

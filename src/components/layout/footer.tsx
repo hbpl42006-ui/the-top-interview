@@ -5,7 +5,6 @@ import { Container } from "@/components/ui/container";
 import { Logo } from "@/components/layout/logo";
 import { SITE, SOCIAL_LINKS } from "@/lib/constants";
 import { NewsletterForm } from "@/components/home/newsletter-section";
-import { AdSlot } from "@/components/ads/ad-slot";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -21,15 +20,12 @@ export async function Footer() {
   const dict = getDictionary(await getLocale());
 
   return (
-    <footer className="mt-16 border-t border-border bg-surface pb-24 pt-8 lg:pb-12">
-      <Container className="mb-8">
-        <AdSlot label="Advertisement" size="leaderboard" />
-      </Container>
+    <footer className="dark bg-ink pb-24 pt-14 text-foreground lg:pb-12">
       <Container>
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="sm:col-span-2 lg:col-span-2">
             <Logo />
-            <p className="mt-3 max-w-xs text-sm text-muted">{dict.footer.tagline}</p>
+            <p className="mt-4 max-w-xs text-base text-muted">{dict.footer.tagline}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {SOCIAL_LINKS.map((s) => {
                 const Icon = ICONS[s.icon];
@@ -40,7 +36,7 @@ export async function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={s.label}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-border transition hover:border-brand hover:text-brand"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-border transition-colors hover:border-marigold hover:text-marigold"
                   >
                     {Icon && <Icon size={16} />}
                   </a>
@@ -87,19 +83,19 @@ export async function Footer() {
           />
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-xs text-muted sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 text-sm text-muted sm:flex-row">
           <p>&copy; 2026 {SITE.name}. {dict.footer.rights}</p>
           <p>
-            {dict.footer.builtFor} &middot; <Link href="/sitemap.xml" className="hover:text-brand">{dict.footer.sitemap}</Link>
+            {dict.footer.builtFor} &middot; <Link href="/sitemap.xml" className="hover:text-marigold">{dict.footer.sitemap}</Link>
           </p>
         </div>
-        <div className="mt-4 text-center text-xs text-muted">
+        <div className="mt-4 text-center text-sm text-muted">
           Crafted by{" "}
           <a
             href="https://www.jstechnova.in"
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-foreground transition hover:text-brand"
+            className="font-semibold text-foreground transition hover:text-marigold"
           >
             JS Technova
           </a>
@@ -112,11 +108,11 @@ export async function Footer() {
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
     <div>
-      <h4 className="mb-3 text-xs font-bold uppercase tracking-widest text-foreground">{title}</h4>
+      <h3 className="mb-4 text-base font-bold text-foreground">{title}</h3>
       <ul className="space-y-2">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="text-sm text-muted transition hover:text-brand">
+            <Link href={l.href} className="text-base text-muted transition-colors hover:text-foreground">
               {l.label}
             </Link>
           </li>
