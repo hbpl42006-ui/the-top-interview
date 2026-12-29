@@ -14,7 +14,7 @@ export function FloatingTipButton() {
   const { currentEpisode } = usePodcastPlayer();
   const { dict } = useLanguage();
 
-  if (pathname === "/public-voice") return null;
+  if (pathname.startsWith("/public-voice")) return null;
 
   return (
     <>
@@ -47,7 +47,7 @@ export function FloatingTipButton() {
                 <X size={20} />
               </button>
             </div>
-            <PublicVoiceForm onSuccess={() => setTimeout(() => setOpen(false), 2500)} />
+            <PublicVoiceForm />
           </div>
         </div>
       )}

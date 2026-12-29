@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/admin/admin-modal";
 import { LocationPicker, TagInput } from "@/components/admin/editor/pickers";
 import { RichText } from "@/components/admin/editor/rich-text";
 import { publishChecks, type Check as PublishCheck } from "@/components/admin/editor/story-form";
+import { SubmissionReference } from "@/components/admin/editor/submission-reference";
 import { TypeFields } from "@/components/admin/editor/type-fields";
 import { useStory } from "@/components/admin/editor/use-story";
 import { ImageUploadField } from "@/components/admin/image-upload-field";
@@ -222,6 +223,7 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
           </div>
 
           <div className="min-w-0 space-y-5 lg:sticky lg:top-20">
+            {story?.submissionId && <SubmissionReference id={story.submissionId} />}
             <Panel title="Publish" action={<StatusPill status={status} />}>
               <ul className="space-y-1.5">
                 {checks.map((check) => (

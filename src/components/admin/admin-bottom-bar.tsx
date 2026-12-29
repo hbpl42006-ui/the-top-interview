@@ -10,8 +10,8 @@ import { isActive, navFor } from "@/components/admin/nav-items";
 import { can } from "@/lib/admin/roles";
 import { cn } from "@/lib/utils";
 
-const SHORT_LABELS: Record<string, string> = { "/admin": "Home", "/admin/content": "Content", "/admin/inbox": "Inbox", "/admin/videos": "Videos", "/admin/podcasts": "Podcasts" };
-const PREFERRED = ["/admin", "/admin/content", "/admin/inbox", "/admin/videos", "/admin/podcasts"];
+const SHORT_LABELS: Record<string, string> = { "/admin": "Home", "/admin/content": "Content", "/admin/submissions": "Inbox", "/admin/videos": "Videos", "/admin/podcasts": "Podcasts" };
+const PREFERRED = ["/admin", "/admin/content", "/admin/submissions", "/admin/videos", "/admin/podcasts"];
 const ITEM = "flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-sm font-semibold";
 
 /** Phone navigation: the most used pages, a "Write" button, and everything else under "More". */

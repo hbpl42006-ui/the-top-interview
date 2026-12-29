@@ -145,6 +145,28 @@ USE_TZ = True
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
+# Files readers send. Never put this folder inside a web root or in git.
+PRIVATE_MEDIA_ROOT = os.getenv('PRIVATE_MEDIA_ROOT') or BASE_DIR / 'private_media'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    'private': {'BACKEND': 'django.core.files.storage.InMemoryStorage'} if TESTING else {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+        'OPTIONS': {'location': PRIVATE_MEDIA_ROOT, 'file_permissions_mode': 0o600, 'directory_permissions_mode': 0o700},
+    },
+}
+
+# Email to people who sent news. Without EMAIL_HOST, editors get a ready WhatsApp message instead.
+EMAIL_HOST = os.getenv('EMAIL_HOST', '')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or 587)
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = EMAIL_PORT == 587
+EMAIL_USE_SSL = EMAIL_PORT == 465
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or EMAIL_HOST_USER or 'no-reply@thetopinterview.com'
+SITE_URL = (os.getenv('SITE_URL') or 'https://thetopinterview.com').rstrip('/')
+
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

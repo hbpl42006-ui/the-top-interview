@@ -8,21 +8,15 @@ import { Button, EmptyState, Notice } from "@/components/admin/ui";
 import { cms } from "@/lib/admin/client";
 import { istDateTime } from "@/lib/admin/time";
 
-export type InboxKind = "submissions" | "comments" | "contact";
+export type InboxKind = "comments" | "contact";
 
 export interface InboxItem {
   id: string;
   name: string;
   status: string;
   message?: string;
-  description?: string;
-  contact?: string;
   email?: string;
   department?: string;
-  location?: string;
-  category?: string;
-  mediaUrl?: string | null;
-  source?: string;
   createdAt?: string;
   submittedAt?: string;
   story?: { id: string; title: string } | null;
@@ -30,7 +24,6 @@ export interface InboxItem {
 
 const ACTIONS: Record<InboxKind, { status: string; label: string }[]> = {
   comments: [{ status: "APPROVED", label: "Approve" }, { status: "REJECTED", label: "Reject" }],
-  submissions: [{ status: "REVIEWED", label: "Mark as read" }, { status: "PUBLISHED", label: "Show on website" }, { status: "REJECTED", label: "Reject" }],
   contact: [{ status: "RESOLVED", label: "Mark as done" }, { status: "SPAM", label: "Spam" }],
 };
 
@@ -66,16 +59,13 @@ export function InboxList({ kind, items }: { kind: InboxKind; items: InboxItem[]
             <span className="text-[15px] text-muted">{istDateTime(item.createdAt ?? item.submittedAt ?? "")}</span>
           </div>
           <p className="mt-1 break-words text-[15px] text-muted">
-            {[item.contact, item.email, item.location, item.category, item.department].filter(Boolean).join(", ")}
+            {[item.email, item.department].filter(Boolean).join(", ")}
             {item.story && <>On: {item.story.title}</>}
           </p>
-          <p className="mt-3 whitespace-pre-line break-words">{item.message ?? item.description}</p>
-          {item.mediaUrl && /^https?:/.test(item.mediaUrl) && (
-            <a href={item.mediaUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-accent underline underline-offset-4">Open the attached photo or video</a>
-          )}
+          <p className="mt-3 whitespace-pre-line break-words">{item.message}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {ACTIONS[kind]
-              .filter((action) => action.status !== item.status && !(action.status === "PUBLISHED" && item.source === "NEWS_TIP"))
+              .filter((action) => action.status !== item.status)
               .map((action, i) => (
                 <Button key={action.status} variant={i === 0 ? "primary" : "secondary"} disabled={busy === item.id} onClick={() => run(item, action.status)}>{action.label}</Button>
               ))}

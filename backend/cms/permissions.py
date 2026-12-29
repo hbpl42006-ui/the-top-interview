@@ -13,22 +13,29 @@ PODCASTS = 'podcasts'
 VIDEOS = 'videos'
 MEDIA_VIEW = 'media.view'              # read-only podcasts and videos
 TAXONOMY = 'taxonomy'                  # categories, locations, reporters
-MODERATION = 'moderation'              # comments, submissions, contact messages
+MODERATION = 'moderation'              # comments, contact messages
+SUBMISSIONS = 'submissions'            # work on reader submissions assigned to me, without contact details
+SUBMISSIONS_ALL = 'submissions.all'    # see every submission and reject
+SUBMISSIONS_VERIFY = 'submissions.verify'  # see contact details, mark as verified, start the article
+SUBMISSIONS_SENIOR = 'submissions.senior'  # tick "Reviewed by senior editor"
 SETTINGS = 'settings'                  # team, ads, newsletter, audit log
 USERS = 'users'
 
-EDITOR_CAPS = {CONTENT_VIEW, CONTENT_WRITE, CONTENT_PUBLISH, PODCASTS, VIDEOS, MEDIA_VIEW, TAXONOMY, MODERATION}
+EDITOR_CAPS = {
+    CONTENT_VIEW, CONTENT_WRITE, CONTENT_PUBLISH, PODCASTS, VIDEOS, MEDIA_VIEW, TAXONOMY, MODERATION,
+    SUBMISSIONS, SUBMISSIONS_ALL, SUBMISSIONS_VERIFY,
+}
 
 ROLE_CAPS = {
-    UserRole.SUPER_ADMIN: EDITOR_CAPS | {SETTINGS, USERS},
+    UserRole.SUPER_ADMIN: EDITOR_CAPS | {SETTINGS, USERS, SUBMISSIONS_SENIOR},
     UserRole.EDITOR: EDITOR_CAPS,
-    UserRole.REPORTER: {CONTENT_WRITE},
+    UserRole.REPORTER: {CONTENT_WRITE, SUBMISSIONS},
     UserRole.VIEWER: {CONTENT_VIEW, MEDIA_VIEW},
     # Older roles, kept so existing accounts go on working.
-    UserRole.ADMIN: EDITOR_CAPS | {SETTINGS},
+    UserRole.ADMIN: EDITOR_CAPS | {SETTINGS, SUBMISSIONS_SENIOR},
     UserRole.VIDEO_EDITOR: {VIDEOS, MEDIA_VIEW},
     UserRole.PODCAST_MANAGER: {PODCASTS, MEDIA_VIEW},
-    UserRole.MODERATOR: {MODERATION},
+    UserRole.MODERATOR: {MODERATION, SUBMISSIONS, SUBMISSIONS_ALL},
     # Reader accounts have no admin access.
     UserRole.USER: set(),
 }

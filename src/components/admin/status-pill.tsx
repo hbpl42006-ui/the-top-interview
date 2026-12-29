@@ -16,11 +16,15 @@ const STYLES: Record<string, string> = {
   IN_REVIEW: BLUE,
   REVIEWED: BLUE,
   SCHEDULED: "bg-violet-500/10 text-violet-800 dark:text-violet-300",
+  NEW: AMBER,
+  NEEDS_INFO: "bg-violet-500/10 text-violet-800 dark:text-violet-300",
+  UNDER_REVIEW: BLUE,
+  VERIFIED: GREEN,
   REJECTED: RED,
   SPAM: RED,
 };
 
-const LABELS: Record<string, string> = { ...STATUS_LABELS, PENDING: "Waiting", UNPUBLISHED: "Hidden", ACTIVE: "Active", INACTIVE: "Off" };
+const LABELS: Record<string, string> = { ...STATUS_LABELS, PENDING: "Waiting", UNPUBLISHED: "Hidden", ACTIVE: "Active", INACTIVE: "Off", NEEDS_INFO: "Needs info", UNDER_REVIEW: "Under review" };
 
 export function StatusPill({ status }: { status: string }) {
   const label = LABELS[status] ?? status.charAt(0) + status.slice(1).toLowerCase();

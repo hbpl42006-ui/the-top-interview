@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.serializers import CategorySerializer, TagSerializer
+from submissions.workflow import public_credit
 
 from . import services
 from .models import Content, StoryStatus, StoryType
@@ -88,6 +89,7 @@ class NewsSerializer(StorySerializer):
     quoteText = extra_field('quoteText')
     quoteAttribution = extra_field('quoteAttribution')
     keyPoints = extra_field('keyPoints')
+    readerCredit = serializers.SerializerMethodField()
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     city = serializers.SerializerMethodField()
@@ -96,7 +98,7 @@ class NewsSerializer(StorySerializer):
     class Meta(StorySerializer.Meta):
         fields = StorySerializer.Meta.fields + (
             'headline', 'image', 'subheadline', 'videoUrl', 'contentLabel', 'factCheck', 'quoteText', 'quoteAttribution',
-            'keyPoints', 'isBreaking', 'isFeatured', 'readMinutes', 'category', 'tags', 'city', 'reporter',
+            'keyPoints', 'readerCredit', 'isBreaking', 'isFeatured', 'readMinutes', 'category', 'tags', 'city', 'reporter',
         )
 
     def get_fields(self):
@@ -110,6 +112,11 @@ class NewsSerializer(StorySerializer):
         return city_detail(obj.primary_city)
 
     get_reporter = StorySerializer.get_reporterDetail
+
+    def get_readerCredit(self, obj):
+        """Who sent the first tip: their name if they agreed to it, otherwise a general label."""
+        submission = getattr(obj, 'submission', None)
+        return public_credit(submission) if submission else None
 
 
 class GroundReportSerializer(StorySerializer):
@@ -181,7 +188,7 @@ SERIALIZERS = {
 
 
 def live_stories(story_type=None):
-    queryset = Content.objects.live().select_related('category', 'reporter').prefetch_related('locationLinks__city__state', 'tags')
+    queryset = Content.objects.live().select_related('category', 'reporter', 'submission').prefetch_related('locationLinks__city__state', 'tags')
     return queryset.filter(type=story_type) if story_type else queryset
 
 
@@ -212,6 +219,8 @@ class LiveStoryViewSet(viewsets.ReadOnlyModelViewSet):
         for name in self.bool_filters:
             if params.get(name) in ('true', 'false'):
                 queryset = queryset.filter(**{name: params[name] == 'true'})
+        if params.get('fromReaders') == 'true':
+            queryset = queryset.filter(submission__isnull=False)
         if params.get('search'):
             term = params['search']
             queryset = queryset.filter(Q(title__icontains=term) | Q(titleHi__icontains=term) | Q(excerpt__icontains=term))

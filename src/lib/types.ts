@@ -67,6 +67,8 @@ export interface NewsArticle {
   metaDescription?: string;
   ogImage?: string;
   quote?: { text: string; attribution: string };
+  /** Set when a reader sent the first tip: their name, or a general label. */
+  readerCredit?: string;
   keyPoints?: string[];
   reporter: string;
   reporterName: string;

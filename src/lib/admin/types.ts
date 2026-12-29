@@ -55,6 +55,8 @@ export interface Story extends StoryRow {
   ogImage: string;
   extra: StoryExtra;
   isLive: boolean;
+  /** Set when the story was started from a reader's submission. */
+  submissionId: string | null;
 }
 
 export interface AuditRow {

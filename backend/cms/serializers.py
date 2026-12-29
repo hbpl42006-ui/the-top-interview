@@ -7,7 +7,7 @@ from core.models import Category, City, State, Tag
 from marketing.models import Advertisement
 from media_content.models import PodcastEpisode, Video
 from news.models import Comment, Reporter, TeamMember
-from submissions.models import ContactSubmission, NewsletterSubscriber, NewsSubmission
+from submissions.models import ContactSubmission, NewsletterSubscriber
 
 from . import services
 from .models import AuditLog, Content, ContentLocation
@@ -96,6 +96,7 @@ class ContentSerializer(ContentListSerializer):
     tags = serializers.SerializerMethodField()
     checks = serializers.SerializerMethodField()
     isLive = serializers.BooleanField(source='is_live', read_only=True)
+    submissionId = serializers.SerializerMethodField()
     categoryId = serializers.PrimaryKeyRelatedField(source='category', queryset=Category.objects.all(), allow_null=True, required=False, write_only=True)
     reporterId = serializers.PrimaryKeyRelatedField(source='reporter', queryset=Reporter.objects.all(), allow_null=True, required=False, write_only=True)
     locationIds = serializers.PrimaryKeyRelatedField(queryset=City.objects.all(), many=True, required=False, write_only=True)
@@ -104,7 +105,7 @@ class ContentSerializer(ContentListSerializer):
     class Meta(ContentListSerializer.Meta):
         fields = ContentListSerializer.Meta.fields + (
             'excerpt', 'body', 'tags', 'metaTitle', 'metaDescription', 'ogImage', 'extra', 'readMinutes', 'checks',
-            'isLive', 'categoryId', 'reporterId', 'locationIds', 'tagNames',
+            'isLive', 'submissionId', 'categoryId', 'reporterId', 'locationIds', 'tagNames',
         )
         read_only_fields = ('status', 'publishedAt', 'views', 'readMinutes', 'createdAt', 'updatedAt', 'deletedAt')
         extra_kwargs = {'slug': {'required': False, 'allow_blank': True}}
@@ -112,6 +113,10 @@ class ContentSerializer(ContentListSerializer):
 
     def get_tags(self, obj):
         return [tag.name for tag in obj.tags.all()]
+
+    def get_submissionId(self, obj):
+        submission = getattr(obj, 'submission', None)
+        return submission.pk if submission else None
 
     def get_checks(self, obj):
         return services.publish_checks(obj)
@@ -351,13 +356,6 @@ class CommentAdminSerializer(serializers.ModelSerializer):
     def get_story(self, obj):
         content = obj.content
         return {'id': content.id, 'title': content.title, 'type': content.type, 'slug': content.slug} if content else None
-
-
-class SubmissionAdminSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = NewsSubmission
-        fields = '__all__'
-        read_only_fields = ('id', 'source', 'name', 'contact', 'location', 'category', 'description', 'mediaUrl', 'submittedAt')
 
 
 class ContactAdminSerializer(serializers.ModelSerializer):

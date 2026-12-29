@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from . import views
 from .public import PreviewView
+from .submission_views import SubmissionViewSet
 
 router = DefaultRouter()
 router.register('content', views.ContentViewSet, basename='cms-content')
@@ -12,7 +13,7 @@ router.register('reporters', views.ReporterAdminViewSet, basename='cms-reporter'
 router.register('team', views.TeamMemberAdminViewSet, basename='cms-team')
 router.register('users', views.UserAdminViewSet, basename='cms-user')
 router.register('comments', views.CommentAdminViewSet, basename='cms-comment')
-router.register('submissions', views.SubmissionAdminViewSet, basename='cms-submission')
+router.register('submissions', SubmissionViewSet, basename='cms-submission')
 router.register('contact', views.ContactAdminViewSet, basename='cms-contact')
 router.register('newsletter', views.SubscriberAdminViewSet, basename='cms-newsletter')
 router.register('ads', views.AdvertisementAdminViewSet, basename='cms-ad')

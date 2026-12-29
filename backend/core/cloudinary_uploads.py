@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import cloudinary
@@ -25,6 +26,11 @@ def upload_media_asset(uploaded_file, folder, expected="any"):
     else:
         raise ValidationError("Upload a JPG, JPEG, PNG, WEBP image or MP4 video.")
 
+    return upload_file(uploaded_file, folder, resource_type)
+
+
+def upload_file(uploaded_file, folder, resource_type):
+    """Uploads a file that was already checked and returns its public link."""
     if not cloudinary.config().cloud_name:
         raise ValidationError("Cloudinary uploads are not configured on this server.")
     try:
@@ -48,3 +54,15 @@ def upload_video_asset(uploaded_file, folder):
 
 def upload_advertisement_creative(uploaded_file):
     return upload_media_asset(uploaded_file, "advertisements")
+
+
+def delete_public_file(url):
+    """Removes one of our own files from Cloudinary. False when the link is not ours or it could not be removed."""
+    match = re.match(r'https://res\.cloudinary\.com/([^/]+)/(image|video)/upload/(?:v\d+/)?(.+)\.\w+$', url)
+    if not match or match[1] != cloudinary.config().cloud_name:
+        return False
+    try:
+        result = cloudinary.uploader.destroy(match[3], resource_type=match[2], invalidate=True)
+    except Exception:
+        return False
+    return result.get('result') in ('ok', 'not found')

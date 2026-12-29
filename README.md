@@ -110,6 +110,15 @@ Older accounts with `ADMIN`, `VIDEO_EDITOR`, `PODCAST_MANAGER` or `MODERATOR` ke
   works for 2 hours.
 - `python backend/manage.py clean_demo_content` lists demo stories and podcasts. Add `--apply` to archive them.
 
+## News from readers
+
+Readers send news at `/public-voice`. Editors check it at `/admin/submissions` and write an article from it. The raw
+text is never public. See [SUBMISSIONS_AUDIT.md](SUBMISSIONS_AUDIT.md) for the steps, the roles and the server setup.
+
+- Private files are in `PRIVATE_MEDIA_ROOT`, never on a public link.
+- Run `python backend/manage.py tidy_submissions` once a day with cron. It deletes the files of rejected submissions
+  after 90 days.
+
 ## Tests
 
 ```bash

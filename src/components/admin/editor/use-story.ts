@@ -49,7 +49,9 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
           ? await cms<Story>(`content/${now.story.id}`, "PATCH", { ...changes, baseUpdatedAt: now.story.updatedAt })
           : await cms<Story>("content", "POST", { type, ...changes });
         const snapshot = { ...now.form, slug: saved.slug };
-        latest.current = { ...latest.current, story: saved, savedForm: snapshot };
+        // Also here, not only in the state below: a publish that is waiting for this save reads it before React draws again.
+        const typed = latest.current.form;
+        latest.current = { ...latest.current, story: saved, savedForm: snapshot, form: typed.slug === now.form.slug ? { ...typed, slug: saved.slug } : typed };
         setStory(saved);
         setSavedForm(snapshot);
         // Take the final address, unless someone changed it while this was saving.
@@ -107,8 +109,15 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
 
   /** Runs a workflow step (publish, submit and so on) after saving. */
   const changeStatus = useCallback(async (action: string, publishedAt?: string | null): Promise<Story | null> => {
-    const saved = await save();
-    if (!saved || Object.keys(changedFields(latest.current.savedForm, latest.current.form)).length > 0) return null;
+    const unsaved = () => Object.keys(changedFields(latest.current.savedForm, latest.current.form)).length > 0;
+    let saved = await save();
+    // Something was typed during the save, so save that too.
+    if (saved && unsaved()) saved = await save();
+    if (!saved) return null;
+    if (unsaved()) {
+      setError(new CmsError("The story changed while it was being saved. Please try again.", 0));
+      return null;
+    }
     setSaving(true);
     try {
       const next = await cms<Story>(`content/${saved.id}/status`, "POST", { action, ...(publishedAt ? { publishedAt } : {}) });

@@ -24,7 +24,7 @@ class RoleTests(CmsTestCase):
             'reporters': {**none, 'VIEWER': 200, 'REPORTER': 403, 'EDITOR': 200, 'SUPER_ADMIN': 200},
             'videos': {**none, 'VIEWER': 200, 'REPORTER': 403, 'EDITOR': 200, 'SUPER_ADMIN': 200},
             'comments': {**none, 'VIEWER': 403, 'REPORTER': 403, 'EDITOR': 200, 'SUPER_ADMIN': 200},
-            'submissions': {**none, 'VIEWER': 403, 'REPORTER': 403, 'EDITOR': 200, 'SUPER_ADMIN': 200},
+            'submissions': {**none, 'VIEWER': 403, 'REPORTER': 200, 'EDITOR': 200, 'SUPER_ADMIN': 200},
             'newsletter': {**none, 'VIEWER': 403, 'REPORTER': 403, 'EDITOR': 403, 'SUPER_ADMIN': 200},
             'audit': {**none, 'VIEWER': 403, 'REPORTER': 403, 'EDITOR': 403, 'SUPER_ADMIN': 200},
             'users': {**none, 'VIEWER': 403, 'REPORTER': 403, 'EDITOR': 403, 'SUPER_ADMIN': 200},

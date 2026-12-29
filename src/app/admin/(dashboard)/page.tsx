@@ -14,7 +14,8 @@ interface Group { count: number; items: StoryRow[] }
 interface Dashboard {
   content?: Record<"inReview" | "drafts" | "scheduledToday" | "needsImage", Group>;
   activity?: AuditRow[];
-  inbox?: { comments: number; submissions: number; contact: number };
+  inbox?: { comments: number; contact: number };
+  submissions?: number;
   analytics?:
     | { connected: false }
     | { connected: true; views: number; dailyVisitors: number; topPages: { path: string; views: number }[]; topReferrers: { referrer: string; views: number }[] };
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
                 <StoryGroup title="Needs a real image" group={data.content.needsImage} href="/admin/content?needsImage=true" empty="Every story has its own image." />
               </>
             )}
-            {data.inbox && <InboxPanel inbox={data.inbox} />}
+            {data.submissions !== undefined && <InboxPanel submissions={data.submissions} inbox={data.inbox} />}
           </div>
           <div className="min-w-0 space-y-6">
             {data.analytics && <AnalyticsPanel analytics={data.analytics} canSetUp={can(role, "settings")} />}
@@ -91,21 +92,21 @@ function SeeAll({ href, children = "See all" }: { href: string; children?: React
   return <Link href={href} className="shrink-0 text-[15px] font-semibold text-accent underline-offset-4 hover:underline">{children}</Link>;
 }
 
-function InboxPanel({ inbox }: { inbox: NonNullable<Dashboard["inbox"]> }) {
+function InboxPanel({ submissions, inbox }: { submissions: number; inbox: Dashboard["inbox"] }) {
   const rows = [
-    { count: inbox.submissions, label: "News sent by readers", tab: "submissions" },
-    { count: inbox.comments, label: "Comments to approve", tab: "comments" },
-    { count: inbox.contact, label: "Contact messages", tab: "contact" },
+    { count: submissions, label: inbox ? "News sent by readers" : "News from readers for you to check", href: "/admin/submissions" },
+    { count: inbox?.comments ?? 0, label: "Comments to approve", href: "/admin/inbox?tab=comments" },
+    { count: inbox?.contact ?? 0, label: "Contact messages", href: "/admin/inbox?tab=contact" },
   ].filter((row) => row.count > 0);
   return (
     <Panel title="From readers">
       {rows.length === 0 ? (
-        <p className="text-muted">Nothing new. Comments and news from readers show here.</p>
+        <p className="text-muted">{inbox ? "Nothing new. Comments and news from readers show here." : "Nothing new. When an editor gives you a submission, it shows here."}</p>
       ) : (
         <ul className="-mb-2 divide-y divide-border">
           {rows.map((row) => (
-            <li key={row.tab}>
-              <Link href={`/admin/inbox?tab=${row.tab}`} className="flex items-center justify-between gap-3 py-3 font-semibold underline-offset-4 hover:underline">
+            <li key={row.href}>
+              <Link href={row.href} className="flex items-center justify-between gap-3 py-3 font-semibold underline-offset-4 hover:underline">
                 {row.label}<span className="text-xl tabular-nums">{row.count}</span>
               </Link>
             </li>

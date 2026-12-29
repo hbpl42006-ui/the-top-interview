@@ -13,20 +13,24 @@ export type Capability =
   | "media.view"
   | "taxonomy"
   | "moderation"
+  | "submissions"
+  | "submissions.all"
+  | "submissions.verify"
+  | "submissions.senior"
   | "settings"
   | "users";
 
-const EDITOR: Capability[] = ["content.view", "content.write", "content.publish", "podcasts", "videos", "media.view", "taxonomy", "moderation"];
+const EDITOR: Capability[] = ["content.view", "content.write", "content.publish", "podcasts", "videos", "media.view", "taxonomy", "moderation", "submissions", "submissions.all", "submissions.verify"];
 
 const ROLE_CAPS: Record<UserRole, Capability[]> = {
-  SUPER_ADMIN: [...EDITOR, "settings", "users"],
-  ADMIN: [...EDITOR, "settings"],
+  SUPER_ADMIN: [...EDITOR, "submissions.senior", "settings", "users"],
+  ADMIN: [...EDITOR, "submissions.senior", "settings"],
   EDITOR,
-  REPORTER: ["content.write"],
+  REPORTER: ["content.write", "submissions"],
   VIEWER: ["content.view", "media.view"],
   VIDEO_EDITOR: ["videos", "media.view"],
   PODCAST_MANAGER: ["podcasts", "media.view"],
-  MODERATOR: ["moderation"],
+  MODERATOR: ["moderation", "submissions", "submissions.all"],
   USER: [],
 };
 
@@ -54,8 +58,8 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 export const ROLE_HELP: Record<UserRole, string> = {
   SUPER_ADMIN: "Everything, including user accounts and settings",
   ADMIN: "Everything except user accounts",
-  EDITOR: "Write, edit and publish any story",
-  REPORTER: "Write own stories and send them for review",
+  EDITOR: "Write, edit and publish any story, and verify news from readers",
+  REPORTER: "Write own stories, and check news from readers given to them",
   VIEWER: "Look at stories, but change nothing",
   VIDEO_EDITOR: "Videos only",
   PODCAST_MANAGER: "Podcasts only",

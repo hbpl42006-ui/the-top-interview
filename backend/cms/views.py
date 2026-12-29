@@ -17,6 +17,7 @@ from marketing.models import Advertisement
 from media_content.models import Podcast, PodcastEpisode, Video
 from news.models import Comment, Reporter, TeamMember
 from submissions.models import ContactSubmission, NewsletterSubscriber, NewsSubmission
+from submissions.workflow import publish_files, sync_published
 
 from . import permissions as perms
 from . import serializers as s
@@ -146,6 +147,8 @@ class ContentViewSet(viewsets.ModelViewSet):
             if content.status == StoryStatus.PUBLISHED:
                 try:
                     services.ensure_publishable(content)
+                    if publish_files(content):
+                        content.save(update_fields=['image', 'ogImage', 'body', 'extra'])
                 except services.WorkflowError as error:
                     transaction.set_rollback(True)
                     return workflow_response(error)
@@ -379,12 +382,6 @@ class CommentAdminViewSet(NoCreateViewSet):
     queryset = Comment.objects.select_related('content').order_by('-createdAt')
 
 
-class SubmissionAdminViewSet(NoCreateViewSet):
-    permission_classes = [perms.requires(perms.MODERATION)]
-    serializer_class = s.SubmissionAdminSerializer
-    queryset = NewsSubmission.objects.order_by('-submittedAt')
-
-
 class ContactAdminViewSet(NoCreateViewSet):
     permission_classes = [perms.requires(perms.MODERATION)]
     serializer_class = s.ContactAdminSerializer
@@ -501,9 +498,14 @@ class DashboardView(APIView):
         if perms.has_cap(user, perms.MODERATION):
             data['inbox'] = {
                 'comments': Comment.objects.filter(status='PENDING').count(),
-                'submissions': NewsSubmission.objects.filter(status='PENDING').count(),
                 'contact': ContactSubmission.objects.filter(status='PENDING').count(),
             }
+        if perms.has_cap(user, perms.SUBMISSIONS):
+            sync_published()
+            waiting = NewsSubmission.objects.filter(Q(status='NEW', isLikelySpam=False) | Q(replyWaiting=True))
+            if not perms.has_cap(user, perms.SUBMISSIONS_ALL):
+                waiting = NewsSubmission.objects.filter(assignedTo=user, status__in=['NEW', 'UNDER_REVIEW', 'NEEDS_INFO'])
+            data['submissions'] = waiting.count()
         if sees_all:
             data['analytics'] = analytics_summary(now)
         return Response(data)

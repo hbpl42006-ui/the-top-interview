@@ -9,7 +9,8 @@ import {
 
 import { Container } from "@/components/ui/container";
 import { PublicVoiceForm } from "@/components/public-voice/public-voice-form";
-import { PublishedPublicVoice } from "@/components/public-voice/published-public-voice";
+import { NewsCard } from "@/components/cards/news-card";
+import { getNewsFromReaders } from "@/lib/data/news";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export const metadata: Metadata = pageMetadata({
@@ -22,6 +23,7 @@ export const metadata: Metadata = pageMetadata({
 export default async function PublicVoicePage() {
   const dict = getDictionary(await getLocale());
   const d = dict.publicVoicePage;
+  const stories = await getNewsFromReaders();
 
   return (
     <div className="py-8 sm:py-10">
@@ -70,24 +72,15 @@ export default async function PublicVoicePage() {
         </div>
       </Container>
 
-      <Container className="mt-14 max-w-5xl">
-        <div className="mb-8 text-center">
-          <span className="text-sm font-bold text-accent">
-            From The Community
-          </span>
-
-          <h2 className="mt-2 headline text-3xl sm:text-4xl">
-            Voices From The Ground
-          </h2>
-
-          <p className="mx-auto mt-2 max-w-xl text-sm text-muted">
-            Stories, issues, photos and videos submitted by citizens and
-            approved by our editorial team.
-          </p>
-        </div>
-
-        <PublishedPublicVoice />
-      </Container>
+      {stories.length > 0 && (
+        <Container className="mt-14 max-w-5xl">
+          <h2 className="headline text-3xl sm:text-4xl">{d.storiesHeading}</h2>
+          <p className="mt-2 text-muted">{d.storiesBody}</p>
+          <div className="mt-6 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {stories.map((story) => <NewsCard key={story.id} article={story} />)}
+          </div>
+        </Container>
+      )}
     </div>
   );
 }
@@ -103,7 +96,7 @@ function InfoCard({
 }) {
   return (
     <div className="rounded-lg border border-border p-4 text-center">
-      <Icon size={22} />
+      <span className="flex justify-center"><Icon size={22} /></span>
 
       <p className="mt-2 text-sm font-bold">
         {title}

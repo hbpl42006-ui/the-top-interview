@@ -36,6 +36,7 @@ function mapArticle(a: any): NewsArticle {
     ogImage: a.ogImage || undefined,
     quote: a.quoteText ? { text: a.quoteText, attribution: a.quoteAttribution ?? "" } : undefined,
     keyPoints: a.keyPoints ?? undefined,
+    readerCredit: a.readerCredit ?? undefined,
     reporter: a.reporter?.slug ?? "",
     reporterName: a.reporter?.name ?? "",
     publishedAt: a.publishedAt || a.createdAt,
@@ -65,6 +66,16 @@ export async function getAllNews(): Promise<NewsArticle[]> {
 export async function getArticleBySlug(slug: string, previewToken?: string): Promise<NewsArticle | undefined> {
   const row = await fetchStory<any>("NEWS", "/api/news/articles/", slug, previewToken);
   return row && mapArticle(row);
+}
+
+/** Articles that began with a message from a reader. */
+export async function getNewsFromReaders(limit = 6): Promise<NewsArticle[]> {
+  try {
+    const data = await fetchApi<any>(`/api/news/articles/?fromReaders=true&limit=${limit}&includeTags=false`);
+    return publishedRows<any>(data).slice(0, limit).map(mapArticle);
+  } catch (e) {
+    return [];
+  }
 }
 
 export async function getBreakingNews(): Promise<NewsArticle[]> {

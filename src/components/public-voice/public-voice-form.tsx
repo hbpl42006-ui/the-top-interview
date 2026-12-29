@@ -1,387 +1,112 @@
 "use client";
 
-import {
-  useState,
-  type ChangeEvent,
-  type FormEvent,
-} from "react";
-import {
-  CheckCircle2,
-  Paperclip,
-  AlertTriangle,
-  Loader2,
-  X,
-} from "lucide-react";
-
-import { TIP_CATEGORIES } from "@/lib/constants";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Loader2 } from "lucide-react";
+import { FilePicker } from "@/components/public-voice/file-picker";
 import { useLanguage } from "@/components/providers/language-provider";
+import { MIN_TEXT, sendToNewsroom } from "@/lib/client/submission-files";
+import { TIP_CATEGORIES } from "@/lib/constants";
 
-const ALLOWED_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-  "video/mp4",
-]);
+const FIELD = "w-full rounded-sm border border-border bg-background px-3 py-2.5 text-base outline-none focus:border-accent";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 20 * 1024 * 1024;
-
-function validateMedia(file: File): string | null {
-  if (!ALLOWED_TYPES.has(file.type)) {
-    return "Choose a JPEG, PNG, WebP, AVIF image or MP4 video.";
-  }
-
-  if (file.size === 0) {
-    return "The selected file is empty.";
-  }
-
-  const isVideo = file.type === "video/mp4";
-
-  if (isVideo && file.size > MAX_VIDEO_BYTES) {
-    return "Video must be 20 MB or smaller.";
-  }
-
-  if (!isVideo && file.size > MAX_IMAGE_BYTES) {
-    return "Image must be 5 MB or smaller.";
-  }
-
-  return null;
-}
-
-async function readJsonSafely(response: Response) {
-  const contentType =
-    response.headers.get("content-type") ?? "";
-
-  if (!contentType.includes("application/json")) {
-    return null;
-  }
-
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function errorMessage(data: unknown, fallback: string) {
-  if (!data || typeof data !== "object") return fallback;
-
-  const payload = data as Record<string, unknown>;
-  const error = payload.error;
-
-  if (typeof error === "string") return error;
-  if (error && typeof error === "object" && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string") return message;
-  }
-
-  const messages = Object.entries(payload).flatMap(([field, value]) => {
-    const values = Array.isArray(value) ? value : [value];
-    return values
-      .filter((item): item is string => typeof item === "string")
-      .map((item) => (field === "non_field_errors" ? item : `${field}: ${item}`));
-  });
-
-  return messages.length ? messages.join(" ") : fallback;
-}
-
-export function PublicVoiceForm({
-  onSuccess,
-}: {
-  onSuccess?: () => void;
-}) {
-  const [status, setStatus] = useState<
-    "idle" | "loading" | "done" | "error"
-  >("idle");
-
+export function PublicVoiceForm() {
+  const d = useLanguage().dict.publicVoiceForm;
+  const [status, setStatus] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [consent, setConsent] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [text, setText] = useState("");
+  const sending = status === "sending";
+  const length = text.trim().length;
 
-  const { dict } = useLanguage();
-  const d = dict.publicVoiceForm;
-
-  function handleFileChange(
-    event: ChangeEvent<HTMLInputElement>
-  ) {
-    const selected = event.target.files?.[0] ?? null;
-
-    if (!selected) {
-      setFile(null);
-      return;
-    }
-
-    const validationError = validateMedia(selected);
-
-    if (validationError) {
-      setError(validationError);
-      setFile(null);
-      event.target.value = "";
-      return;
-    }
-
-    setError("");
-    setFile(selected);
-  }
-
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    if (!consent) {
-      setStatus("error");
-      setError(d.consentRequired);
-      return;
-    }
-
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-
-    setStatus("loading");
+    const form = new FormData(event.currentTarget);
+    if (length < MIN_TEXT) return setError(d.tooShort);
+    if (form.get("consent") !== "true") return setError(d.consentRequired);
+    for (const file of files) form.append("media", file, file.name);
+    setStatus("sending");
     setError("");
-
     try {
-      const payload = new FormData();
-      payload.append("name", String(form.get("name") || ""));
-      payload.append("contact", String(form.get("contact") || ""));
-      payload.append("location", String(form.get("location") || ""));
-      payload.append("category", String(form.get("category") || ""));
-      payload.append("description", String(form.get("description") || ""));
-      payload.append("consent", String(consent));
-      if (file) payload.append("media", file, file.name);
-
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-      if (!apiUrl) {
-        throw new Error("The submission service is not configured.");
-      }
-
-      const response = await fetch(`${apiUrl}/api/submissions/news-tips/`, {
-        method: "POST",
-        body: payload,
-      });
-
-      const data = await readJsonSafely(response);
-
-      if (!response.ok) {
-        throw new Error(
-          errorMessage(data, d.genericError)
-        );
-      }
-
+      await sendToNewsroom("news-tips", form, d);
       setStatus("done");
-      setFile(null);
-
-      onSuccess?.();
     } catch (err) {
-      setStatus("error");
-      setError(
-        err instanceof Error ? err.message : d.genericError
-      );
+      setError((err as Error).message);
+      setStatus("idle");
     }
   }
 
-  if (status === "done") {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-surface-muted p-8 text-center">
-        <CheckCircle2 size={40} className="text-brand" />
-
-        <h3 className="text-lg font-bold">
-          {d.thankYouTitle}
-        </h3>
-
-        <p className="max-w-sm text-sm text-muted">
-          {d.thankYouBody}
-        </p>
-      </div>
-    );
-  }
+  if (status === "done") return <ThankYou title={d.thankYouTitle} body={d.thankYouBody} />;
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-4"
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label={d.fullName}
-          name="name"
-          required
-          placeholder={d.fullNamePlaceholder}
-        />
-
-        <Field
-          label={d.contact}
-          name="contact"
-          required
-          placeholder={d.contactPlaceholder}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label={d.location}
-          name="location"
-          required
-          placeholder={d.locationPlaceholder}
-        />
-
-        <div>
-          <label className="mb-1.5 block text-sm font-bold text-muted">
-            {d.category} <span className="text-brand">*</span>
-          </label>
-
-          <select
-            name="category"
-            required
-            defaultValue=""
-            className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
-          >
-            <option value="" disabled>
-              {d.selectCategory}
-            </option>
-
-            {TIP_CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {category}
-              </option>
-            ))}
+    <form onSubmit={submit} onChange={() => setError("")} className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label={d.fullName} name="name"><input id="pv-name" name="name" required maxLength={191} autoComplete="name" placeholder={d.fullNamePlaceholder} className={FIELD} /></Field>
+        <Field label={d.contact} name="contact" hint={d.contactHint}><input id="pv-contact" name="contact" required maxLength={191} placeholder={d.contactPlaceholder} className={FIELD} /></Field>
+        <Field label={d.location} name="location"><input id="pv-location" name="location" required maxLength={191} placeholder={d.locationPlaceholder} className={FIELD} /></Field>
+        <Field label={d.category} name="category">
+          <select id="pv-category" name="category" required defaultValue="" className={FIELD}>
+            <option value="" disabled>{d.selectCategory}</option>
+            {TIP_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
           </select>
-        </div>
+        </Field>
       </div>
 
-      <div>
-        <label className="mb-1.5 block text-sm font-bold text-muted">
-          {d.description} <span className="text-brand">*</span>
-        </label>
+      <Field label={d.description} name="description" hint={length > 0 && length < MIN_TEXT ? d.lettersLeft.replace("{n}", String(MIN_TEXT - length)) : d.descriptionHint}>
+        <textarea id="pv-description" name="description" required maxLength={5000} rows={6} value={text} onChange={(event) => setText(event.target.value)} placeholder={d.descriptionPlaceholder} className={`${FIELD} resize-y`} />
+      </Field>
 
-        <textarea
-          name="description"
-          required
-          minLength={20}
-          rows={5}
-          placeholder={d.descriptionPlaceholder}
-          className="w-full resize-none rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
-        />
+      <FilePicker files={files} onChange={setFiles} disabled={sending} />
+
+      <fieldset>
+        <legend className="mb-1 text-[15px] font-semibold">{d.creditQuestion}</legend>
+        <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="creditName" value="false" defaultChecked className="h-5 w-5 accent-brand" /> {d.creditNo}</label>
+        <label className="flex min-h-11 items-center gap-2.5"><input type="radio" name="creditName" value="true" className="h-5 w-5 accent-brand" /> {d.creditYes}</label>
+      </fieldset>
+
+      {/* People never see this. Programs that fill in every field do, and editors then find the message under Likely spam. */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </div>
 
-      <div>
-        {!file ? (
-          <label className="flex w-fit cursor-pointer items-center gap-2 rounded-sm border border-dashed border-border px-3 py-2.5 text-sm text-muted transition hover:border-brand hover:text-brand">
-            <Paperclip size={16} />
-            {d.uploadOptional}
-
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4"
-              className="hidden"
-              onChange={handleFileChange}
-              disabled={status === "loading"}
-            />
-          </label>
-        ) : (
-          <div className="flex items-center gap-3 rounded-md border border-border bg-surface-muted p-3">
-            <Paperclip size={17} className="text-brand" />
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">
-                {file.name}
-              </p>
-
-              <p className="text-sm text-muted">
-                {(file.size / 1024 / 1024).toFixed(2)} MB
-              </p>
-            </div>
-
-            <button
-              type="button"
-              disabled={status === "loading"}
-              onClick={() => setFile(null)}
-              className="rounded p-1 text-muted hover:text-foreground"
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-
-        <p className="mt-1 text-sm text-muted">
-          JPEG, PNG, WebP or AVIF up to 5 MB. MP4 video up to 20 MB.
-        </p>
-      </div>
-
-      <label className="flex items-start gap-2 text-sm text-muted">
-        <input
-          type="checkbox"
-          checked={consent}
-          onChange={(event) =>
-            setConsent(event.target.checked)
-          }
-          className="mt-0.5 h-4 w-4 shrink-0 accent-brand"
-        />
-
-        <span>
-          {d.consent}{" "}
-          <a
-            href="/privacy-policy"
-            className="text-brand hover:underline"
-          >
-            {d.consentLinkText}
-          </a>
-          {d.consentSuffix}
-        </span>
+      <label className="flex items-start gap-3 text-[15px]">
+        <input type="checkbox" name="consent" value="true" className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
+        <span>{d.consent} <a href="/privacy-policy" target="_blank" className="font-semibold text-accent underline underline-offset-4">{d.consentLinkText}</a></span>
       </label>
 
-      {error && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-brand">
-          <AlertTriangle size={15} />
-          {error}
-        </p>
-      )}
-
-      <button
-        type="submit"
-        disabled={status === "loading"}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-brand py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-60 sm:w-auto sm:px-8"
-      >
-        {status === "loading" && (
-          <Loader2 size={16} className="animate-spin" />
-        )}
-
-        {status === "loading"
-          ? file
-            ? "Uploading & submitting..."
-            : d.submitting
-          : d.submit}
-      </button>
+      {error && <FormError>{error}</FormError>}
+      <SubmitButton sending={sending}>{sending ? d.submitting : d.submit}</SubmitButton>
     </form>
   );
 }
 
-function Field({
-  label,
-  name,
-  required,
-  placeholder,
-}: {
-  label: string;
-  name: string;
-  required?: boolean;
-  placeholder?: string;
-}) {
+function Field({ label, name, hint, children }: { label: string; name: string; hint?: string; children: ReactNode }) {
   return (
-    <div>
-      <label className="mb-1.5 block text-sm font-bold text-muted">
-        {label}{" "}
-        {required && <span className="text-brand">*</span>}
-      </label>
+    <div className="min-w-0">
+      <label htmlFor={`pv-${name}`} className="mb-1.5 block text-[15px] font-semibold">{label}</label>
+      {children}
+      {hint && <p className="mt-1.5 text-sm text-muted">{hint}</p>}
+    </div>
+  );
+}
 
-      <input
-        name={name}
-        required={required}
-        placeholder={placeholder}
-        className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
-      />
+export function FormError({ children }: { children: ReactNode }) {
+  return <p role="alert" className="flex items-start gap-2 text-[15px] font-medium text-brand dark:text-brand-light"><AlertTriangle size={18} aria-hidden className="mt-0.5 shrink-0" />{children}</p>;
+}
+
+export function SubmitButton({ sending, children }: { sending: boolean; children: ReactNode }) {
+  return (
+    <button type="submit" disabled={sending} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-sm bg-brand px-8 text-base font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60 sm:w-auto">
+      {sending && <Loader2 size={18} aria-hidden className="animate-spin" />}{children}
+    </button>
+  );
+}
+
+export function ThankYou({ title, body }: { title: string; body: string }) {
+  return (
+    <div role="status" className="flex flex-col items-center gap-3 p-4 text-center">
+      <CheckCircle2 size={40} aria-hidden className="text-brand" />
+      <h2 className="headline text-2xl">{title}</h2>
+      <p className="max-w-md text-muted">{body}</p>
     </div>
   );
 }

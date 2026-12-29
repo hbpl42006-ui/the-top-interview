@@ -105,20 +105,12 @@ class PublicFormTests(CmsTestCase):
     def test_what_readers_send_is_private(self):
         NewsletterSubscriber.objects.create(email='private@example.com')
         ContactSubmission.objects.create(name='A', email='private@example.com', department='x', message='hello')
-        for status, source in (('PENDING', 'PUBLIC_VOICE'), ('PUBLISHED', 'NEWS_TIP'), ('PUBLISHED', 'PUBLIC_VOICE')):
-            NewsSubmission.objects.create(name=f'{status}-{source}', contact='9999999999', location='x', category='x', description='x', status=status, source=source)
+        NewsSubmission.objects.create(name='A', contact='9999999999', location='x', category='x', description='x')
         self.assertEqual(self.client.get('/api/submissions/newsletter/').status_code, 405)
         self.assertEqual(self.client.get('/api/submissions/contact/').status_code, 405)
-        tips = self.client.get('/api/submissions/news-tips/')
-        self.assertEqual([row['name'] for row in tips.data['results']], ['PUBLISHED-PUBLIC_VOICE'])
-        self.assertNotIn('9999999999', str(tips.content))
+        self.assertEqual(self.client.get('/api/submissions/news-tips/').status_code, 405)
         for kind, model in (('newsletter', NewsletterSubscriber), ('contact', ContactSubmission), ('news-tips', NewsSubmission)):
             self.assertEqual(self.client.delete(f'/api/submissions/{kind}/{model.objects.first().pk}/').status_code, 404)
-
-    def test_senders_cannot_choose_the_status(self):
-        body = {'name': 'Ram', 'contact': '99999', 'location': 'Deoria', 'category': 'Roads', 'description': 'The road is broken here', 'status': 'PUBLISHED'}
-        self.assertEqual(self.client.post('/api/submissions/news-tips/', body, format='json').status_code, 201)
-        self.assertEqual(NewsSubmission.objects.get().status, 'PENDING')
 
     def test_comments_wait_for_approval(self):
         story = self.make(status='PUBLISHED')

@@ -24,7 +24,9 @@ class WorkflowError(Exception):
 
 def log(user, action, obj, title=None, detail='', object_type=None):
     object_type = object_type or type(obj).__name__
-    title = (title if title is not None else getattr(obj, 'name', '') or str(obj))[:512]
+    # Names of people who sent news stay out of the log, because more people can read it.
+    name = '' if object_type == 'NewsSubmission' else getattr(obj, 'name', '')
+    title = (title if title is not None else name or str(obj))[:512]
     now = timezone.now()
     if action == 'edited':
         # Autosave runs every few seconds; keep one entry per editing session.
@@ -84,6 +86,7 @@ REPORTER_ACTIONS = {'submit', 'withdraw'}
 
 @transaction.atomic
 def change_status(content, action, user, publish_at=None):
+    from submissions.workflow import check_article, mark_published, publish_files  # it imports this module too
     allowed_from, target, word = TRANSITIONS[action]
     if content.deletedAt:
         raise WorkflowError('This story is in the trash. Restore it first.')
@@ -94,6 +97,8 @@ def change_status(content, action, user, publish_at=None):
         raise WorkflowError('Add a title before sending this for review.')
     if action == 'publish':
         ensure_publishable(content)
+        check_article(content)
+        publish_files(content)
         was_scheduled = content.is_scheduled
         if publish_at:
             content.publishedAt = publish_at
@@ -103,9 +108,12 @@ def change_status(content, action, user, publish_at=None):
             word = 'scheduled'
     content.status = target
     content.updatedAt = now
-    content.save(update_fields=['status', 'publishedAt', 'updatedAt'])
+    content.save(update_fields=['status', 'publishedAt', 'updatedAt', 'image', 'ogImage', 'body', 'extra'])
     detail = f"For {content.publishedAt.astimezone(NEWSROOM_ZONE):%d %b %Y, %I:%M %p}" if word == 'scheduled' else ''
     log(user, word, content, detail=detail)
+    submission = getattr(content, 'submission', None)
+    if submission and submission.status == 'VERIFIED' and content.is_live:
+        mark_published(submission, user)
     return content
 
 

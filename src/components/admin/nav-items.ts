@@ -11,15 +11,19 @@ const NAV: NavItem[] = [
   { label: "Podcasts", href: "/admin/podcasts", icon: Podcast, needs: ["podcasts", "media.view"] },
   { label: "Categories and Locations", href: "/admin/taxonomy", icon: FolderTree, needs: ["taxonomy"] },
   { label: "Reporters", href: "/admin/reporters", icon: UserSquare2, needs: ["taxonomy", "content.view"] },
-  { label: "Submissions and Comments", href: "/admin/inbox", icon: Inbox, needs: ["moderation"] },
+  { label: "Submissions and Comments", href: "/admin/submissions", icon: Inbox, needs: ["submissions"] },
   { label: "Newsletter", href: "/admin/newsletter", icon: Mail, needs: ["settings"] },
   { label: "Settings", href: "/admin/settings", icon: Settings, needs: ["settings", "users"] },
 ];
 
 export function navFor(role?: UserRole) {
-  return NAV.filter((item) => item.needs.length === 0 || can(role, ...item.needs));
+  return NAV.filter((item) => item.needs.length === 0 || can(role, ...item.needs)).map((item) =>
+    item.href === "/admin/submissions" && !can(role, "moderation") ? { ...item, label: "Submissions" } : item
+  );
 }
 
 export function isActive(pathname: string, href: string) {
+  // Comments and contact messages are tabs of the same menu item.
+  if (href === "/admin/submissions" && pathname === "/admin/inbox") return true;
   return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
 }

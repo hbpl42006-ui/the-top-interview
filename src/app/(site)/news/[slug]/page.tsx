@@ -106,6 +106,7 @@ export default async function NewsArticlePage({ params, searchParams }: StoryPag
             )}
             <div className="text-sm">
               <p className="font-bold">{reporter?.name ?? article.reporterName}</p>
+              {article.readerCredit && <p className="text-sm">Sent in by {article.readerCredit}</p>}
               <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                 <span className="flex items-center gap-1">
                   <Clock size={11} /> {formatDateTime(article.publishedAt)}
@@ -127,7 +128,7 @@ export default async function NewsArticlePage({ params, searchParams }: StoryPag
         </div>
 
         <div className="relative mt-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
-          <Image src={article.image} alt={article.imageAlt || article.headline} fill preload className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
+          <Image src={article.image} alt={article.imageAlt || article.headline} fill preload unoptimized={article.image.includes("/api/submissions/media/")} className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
         </div>
 
       </Container>

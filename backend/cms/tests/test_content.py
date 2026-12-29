@@ -102,6 +102,8 @@ class EditorApiTests(CmsTestCase):
     def test_stale_edit_is_a_conflict(self):
         story = self.make()
         client = self.as_role('EDITOR')
+        # An older save, because the Windows clock is too coarse to tell two quick saves apart.
+        Content.objects.filter(pk=story.pk).update(updatedAt=timezone.now() - timedelta(minutes=1))
         opened = client.get(f'{self.url}{story.pk}/').data['updatedAt']
         self.assertEqual(client.patch(f'{self.url}{story.pk}/', {'title': 'One', 'baseUpdatedAt': opened}, format='json').status_code, 200)
         late = client.patch(f'{self.url}{story.pk}/', {'title': 'Two', 'baseUpdatedAt': opened}, format='json')

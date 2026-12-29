@@ -9,7 +9,6 @@ const movedAdminPages: Record<string, string> = {
   categories: "taxonomy",
   locations: "taxonomy",
   comments: "inbox?tab=comments",
-  submissions: "inbox?tab=submissions",
   contact: "inbox?tab=contact",
   users: "settings/users",
   "team-members": "settings/team",

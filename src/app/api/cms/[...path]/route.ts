@@ -3,6 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { isStaff } from "@/lib/admin/roles";
 
+/** Publishing an article from a submission also uploads its video. */
+export const maxDuration = 60;
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 /**
@@ -32,7 +35,7 @@ async function forward(request: NextRequest, { params }: { params: Promise<{ pat
       headers: { Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
       body: isRead ? undefined : await request.text(),
       cache: "no-store",
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(55000),
     });
   } catch (error) {
     console.error("[cms] API unreachable:", error);
