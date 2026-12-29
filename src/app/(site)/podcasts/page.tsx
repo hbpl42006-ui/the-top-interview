@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import Link from "next/link";
-import { Mic2 } from "lucide-react";
 import { Container } from "@/components/ui/container";
-import { PodcastCard } from "@/components/cards/podcast-card";
-import { getAllEpisodes, getFeaturedEpisodes, podcastCategories } from "@/lib/data/podcasts";
-import { PODCAST_PLATFORMS, SITE } from "@/lib/constants";
-import { cn } from "@/lib/utils";
+import { VideoCard } from "@/components/cards/video-card";
+import { getPodcastVideos } from "@/lib/data/videos";
+import { SITE, SOCIAL_LINKS } from "@/lib/constants";
 import { getLocale, getDictionary } from "@/lib/i18n";
+
+const YOUTUBE_URL = SOCIAL_LINKS.find((s) => s.icon === "youtube")?.href;
 
 export const metadata: Metadata = pageMetadata({
   title: "Podcasts",
@@ -16,73 +15,37 @@ export const metadata: Metadata = pageMetadata({
   path: "/podcasts",
 });
 
-export default async function PodcastsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>;
-}) {
-  const { category } = await searchParams;
-  const [all, featured] = await Promise.all([getAllEpisodes(), getFeaturedEpisodes()]);
-  const sorted = category ? all.filter((e) => e.category === category) : all;
+export default async function PodcastsPage() {
+  const videos = await getPodcastVideos();
   const dict = getDictionary(await getLocale());
 
   return (
-    <div className="dark bg-ink py-10 text-white sm:py-14">
+    <div className="dark min-h-[60vh] bg-ink py-10 text-foreground sm:py-14">
       <Container>
-        <div className="mb-8 text-center">
-          <span className="mb-2 flex items-center justify-center gap-2 text-sm font-bold text-accent">
-            <Mic2 size={14} /> {dict.listingPages.podcasts.eyebrow}
-          </span>
+        <div className="mb-10 border-b border-border pb-8">
           <h1 className="headline page-title">{SITE.podcastBrand}</h1>
-          <p className="mx-auto mt-2 max-w-xl text-white/70">{dict.listingPages.podcasts.intro}</p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm font-semibold text-white/80">
-            {PODCAST_PLATFORMS.map((p) => (
-              <span key={p.label}>{p.label}</span>
-            ))}
-          </div>
+          <p className="mt-3 max-w-xl text-muted">{dict.listingPages.podcasts.intro}</p>
         </div>
 
-        <div className="mb-8 flex flex-wrap justify-center gap-2 border-b border-white/10 pb-6">
-          <Link
-            href="/podcasts"
-            className={cn(
-              "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
-              !category ? "border-brand bg-brand text-white" : "border-white/20 text-white/70 hover:border-brand"
-            )}
-          >
-            {dict.common.allFilter}
-          </Link>
-          {podcastCategories.map((c) => (
-            <Link
-              key={c}
-              href={{ pathname: "/podcasts", query: { category: c } }}
-              className={cn(
-                "rounded-full border px-3.5 py-1.5 text-sm font-bold transition",
-                category === c ? "border-brand bg-brand text-white" : "border-white/20 text-white/70 hover:border-brand"
-              )}
-            >
-              {c}
-            </Link>
+        <h2 className="sr-only">{dict.common.allEpisodes}</h2>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {videos.map((v) => (
+            <VideoCard key={v.slug} video={v} />
           ))}
         </div>
 
-        {!category && (
-          <div className="mb-10">
-            <h2 className="mb-4 text-sm font-bold text-white/60">{dict.home.podcastSection.featuredGuests}</h2>
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-              {featured.map((e) => (
-                <PodcastCard key={e.slug} episode={e} large />
-              ))}
-            </div>
+        {YOUTUBE_URL && (
+          <div className="mt-12 flex justify-center">
+            <a
+              href={YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-sm border border-border px-5 py-2.5 font-semibold transition hover:border-accent hover:text-accent"
+            >
+              See all on YouTube
+            </a>
           </div>
         )}
-
-        <h2 className="mb-4 text-sm font-bold text-white/60">{dict.common.allEpisodes}</h2>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {sorted.map((e) => (
-            <PodcastCard key={e.slug} episode={e} />
-          ))}
-        </div>
       </Container>
     </div>
   );

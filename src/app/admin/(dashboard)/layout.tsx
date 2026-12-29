@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { AdminBottomBar } from "@/components/admin/admin-bottom-bar";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { requireStaff } from "@/lib/admin/server";
 
 export const metadata: Metadata = {
-  title: { default: "Admin Dashboard", template: "%s | Admin — The Top Interview" },
+  title: { default: "Dashboard | The Top Interview Admin", template: "%s | The Top Interview Admin" },
   robots: { index: false, follow: false },
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // Defense in depth: middleware (src/middleware.ts) already blocks
-  // unauthenticated requests to /admin/*, but every server render checks
-  // again here rather than trusting the edge check alone.
-  const session = await auth();
-  if (!session?.user) redirect("/admin/login");
+  // The proxy (src/proxy.ts) already turns away visitors who are not signed in.
+  // This also checks that the account may use the admin and the login still works.
+  const { role } = await requireStaff();
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <AdminSidebar role={session.user.role} />
-      <div className="flex min-h-screen flex-1 flex-col">{children}</div>
+    <div className="flex min-h-dvh bg-background">
+      <AdminSidebar role={role} />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <AdminBottomBar role={role} />
     </div>
   );
 }

@@ -3,8 +3,8 @@ import { getApprovedComments } from "@/lib/data/comments";
 import { timeAgo } from "@/lib/utils";
 import { CommentForm } from "@/components/article/comment-form";
 
-export async function CommentsSection({ articleSlug }: { articleSlug: string }) {
-  const comments = await getApprovedComments(articleSlug);
+export async function CommentsSection({ storyId }: { storyId: string }) {
+  const comments = await getApprovedComments(storyId);
 
   return (
     <div className="border-t border-border pt-8">
@@ -12,7 +12,7 @@ export async function CommentsSection({ articleSlug }: { articleSlug: string }) 
         <MessageCircle size={20} /> Comments ({comments.length})
       </h2>
 
-      <CommentForm articleSlug={articleSlug} />
+      <CommentForm storyId={storyId} />
 
       {comments.length === 0 ? (
         <p className="text-sm text-muted">No comments yet. Be the first to share your thoughts.</p>
@@ -22,7 +22,7 @@ export async function CommentsSection({ articleSlug }: { articleSlug: string }) 
             <li key={c.id} className="border-b border-border pb-5 last:border-none">
               <div className="mb-1 flex items-center justify-between">
                 <span className="text-sm font-bold">{c.name}</span>
-                <span className="text-sm text-muted">{timeAgo(c.createdAt.toISOString())}</span>
+                <span className="text-sm text-muted">{timeAgo(c.createdAt)}</span>
               </div>
               <p className="text-sm text-foreground/90">{c.message}</p>
             </li>

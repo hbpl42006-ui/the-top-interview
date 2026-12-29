@@ -58,7 +58,7 @@ export function apiResults<T>(data: T[] | { results?: T[] }): T[] {
   return Array.isArray(data) ? data : data.results ?? [];
 }
 
-/** Rows safe to show publicly. The API returns drafts too, so the site must filter them out. */
+/** Rows safe to show publicly. The API leaves drafts out; this is a second check. */
 export function publishedRows<T extends { status?: string }>(data: T[] | { results?: T[] }): T[] {
   return apiResults(data).filter((row) => !row.status || row.status === "PUBLISHED");
 }
@@ -93,6 +93,18 @@ export async function fetchPublishedBySlug<T extends { status?: string }>(endpoi
   try {
     const row = await fetchApi<T>(`${endpoint}${encodeURIComponent(decoded)}/`);
     return !row.status || row.status === "PUBLISHED" ? row : undefined;
+  } catch (error) {
+    if ((error as { status?: number }).status === 404) return undefined;
+    throw error;
+  }
+}
+
+/** One story for its page: the published version, or an unpublished one when the editor's signed preview link is used. */
+export async function fetchStory<T extends { status?: string }>(type: string, endpoint: string, slug: string, previewToken?: string): Promise<T | undefined> {
+  if (!previewToken) return fetchPublishedBySlug<T>(endpoint, slug);
+  try {
+    const preview = await fetchApi<{ type: string; story: T }>(`/api/cms/preview/?token=${encodeURIComponent(previewToken)}`, { cache: "no-store" });
+    return preview.type === type ? preview.story : undefined;
   } catch (error) {
     if ((error as { status?: number }).status === 404) return undefined;
     throw error;

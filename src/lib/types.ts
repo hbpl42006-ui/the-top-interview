@@ -49,6 +49,7 @@ export interface StateInfo {
 }
 
 export interface NewsArticle {
+  id: string;
   slug: string;
   type: ContentType;
   headline: string;
@@ -59,7 +60,12 @@ export interface NewsArticle {
   image: string;
   videoUrl?: string;
   excerpt: string;
-  body: string[];
+  /** Cleaned HTML from the editor. Empty in lists. */
+  bodyHtml: string;
+  imageAlt: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
   quote?: { text: string; attribution: string };
   keyPoints?: string[];
   reporter: string;
@@ -87,7 +93,12 @@ export interface GroundReport {
   image: string;
   videoUrl?: string;
   excerpt: string;
-  body: string[];
+  /** Cleaned HTML from the editor. Empty in lists. */
+  bodyHtml: string;
+  imageAlt: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
   publishedAt: string;
   duration?: string;
   views: number;
@@ -116,7 +127,12 @@ export interface Interview {
   videoUrl?: string;
   duration: string;
   excerpt: string;
-  body: string[];
+  /** Cleaned HTML from the editor. Empty in lists. */
+  bodyHtml: string;
+  imageAlt: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
   publishedAt: string;
   reporter: string;
   reporterName: string;
@@ -163,6 +179,15 @@ export interface SpecialReport {
   slug: string;
   title: string;
   dek: string;
+  seriesName?: string;
+  reporter: string;
+  reporterName: string;
+  /** Cleaned HTML from the editor. Empty in lists. */
+  bodyHtml: string;
+  imageAlt: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
   image: string;
   location: string;
   publishedAt: string;
@@ -191,13 +216,3 @@ export interface NewsSubmission {
   status: "pending" | "reviewed" | "published" | "rejected";
   submittedAt: string;
 }
-
-export type UserRole =
-  | "SUPER_ADMIN"
-  | "ADMIN"
-  | "EDITOR"
-  | "REPORTER"
-  | "VIDEO_EDITOR"
-  | "PODCAST_MANAGER"
-  | "MODERATOR"
-  | "USER";

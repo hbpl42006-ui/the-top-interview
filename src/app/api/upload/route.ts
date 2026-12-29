@@ -1,9 +1,8 @@
 import { auth } from "@/auth";
 import { uploadToCloudinary, cloudinaryConfigured } from "@/lib/cloudinary";
+import { can } from "@/lib/admin/roles";
 import { handleRoute, ok, unauthorized, RouteError } from "@/lib/api-response";
 import { IMAGE_UPLOAD_FOLDERS, type ImageUploadContext } from "@/lib/image-upload";
-
-const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "EDITOR", "REPORTER", "VIDEO_EDITOR", "PODCAST_MANAGER"]);
 
 // Server-side media upload proxy: the browser sends the file here, this
 // route forwards it to Cloudinary using the server-only API secret, and
@@ -11,7 +10,7 @@ const ADMIN_ROLES = new Set(["SUPER_ADMIN", "ADMIN", "EDITOR", "REPORTER", "VIDE
 export async function POST(request: Request) {
   return handleRoute(async () => {
     const session = await auth();
-    if (!session?.user || !ADMIN_ROLES.has(session.user.role)) {
+    if (!session?.user || !can(session.user.role, "content.write", "podcasts", "videos")) {
       return unauthorized("Sign in with an editorial account to upload media.");
     }
 

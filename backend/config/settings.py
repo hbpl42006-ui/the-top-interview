@@ -1,7 +1,9 @@
 import os
+import sys
 from pathlib import Path
 from datetime import timedelta
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -10,13 +12,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load environment variables
 load_dotenv(BASE_DIR / '.env')
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-fallback-key')
+TESTING = 'test' in sys.argv[1:2]
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
+# Off unless switched on, so a server with a missing setting stays safe.
+DEBUG = os.getenv('DEBUG', 'False').strip().lower() in ('true', '1')
 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '*').split(',')
+# Signs logins and preview links. AUTH_SECRET is accepted because older servers only have that.
+SECRET_KEY = os.getenv('SECRET_KEY') or os.getenv('AUTH_SECRET') or ''
+if not SECRET_KEY:
+    if not (DEBUG or TESTING):
+        raise ImproperlyConfigured('Set SECRET_KEY in the environment.')
+    SECRET_KEY = 'local-development-only-not-a-secret-key'
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', 'api.thetopinterview.com,localhost,127.0.0.1').split(',')
+    if host.strip()
+]
+
+# nginx ends HTTPS and passes the original scheme on; Django needs both to accept its own login form.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = [f'https://{host}' for host in ALLOWED_HOSTS if host not in ('*', 'localhost', '127.0.0.1')]
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
 # Application definition
 INSTALLED_APPS = [
@@ -41,6 +58,7 @@ INSTALLED_APPS = [
     'media_content',
     'submissions',
     'marketing',
+    'cms',
 ]
 
 MIDDLEWARE = [
@@ -74,12 +92,25 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
-DATABASES = {
-    'default': dj_database_url.config(
-        default=os.getenv('DATABASE_URL', f'sqlite:///{BASE_DIR}/db.sqlite3'),
-        conn_max_age=600,
-        conn_health_checks=True,
-    )
+if TESTING:
+    # Tests never touch the database from .env, which may be a live one.
+    DATABASES = {'default': dj_database_url.parse(os.getenv('TEST_DATABASE_URL') or 'sqlite://:memory:')}
+else:
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.getenv('DATABASE_URL', f'sqlite:///{BASE_DIR}/db.sqlite3'),
+            conn_max_age=600,
+            conn_health_checks=True,
+        )
+    }
+
+# Shared by all server processes, so rate limits hold across them.
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'} if TESTING else {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': os.getenv('CACHE_DIR') or BASE_DIR / '.cache',
+        'OPTIONS': {'MAX_ENTRIES': 10000},
+    }
 }
 
 # Password validation
@@ -118,7 +149,6 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS
-CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -144,6 +174,15 @@ REST_FRAMEWORK = {
     ),
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    'DEFAULT_THROTTLE_RATES': {
+        'public_form': '20/hour',
+        'comment': '10/hour',
+        'contact': '10/hour',
+        'newsletter': '10/hour',
+        'submission': '10/hour',
+        'track': '120/minute',
+        'login': '10/minute',
+    },
 }
 
 # SimpleJWT

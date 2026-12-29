@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { ImagePlus, Loader2 } from "lucide-react";
-import { isImageUrl, validateImageFile } from "@/lib/image-upload";
+import { IMAGE_TYPES, isImageUrl, validateImageFile } from "@/lib/image-upload";
+import { compressImage } from "@/lib/client/compress-image";
 import { uploadMedia } from "@/lib/client/media-upload";
 
 interface ImageUploadFieldProps {
@@ -51,7 +52,9 @@ export function ImageUploadField({
 
   async function handleFile(file: File) {
     if (disabled || request.current) return;
-    const validationError = validateImageFile(file);
+    // Large photos are fine here: they are made smaller before the upload.
+    const isKnownType = IMAGE_TYPES.some((type) => type === file.type);
+    const validationError = isKnownType && file.size > 0 && file.size < 40 * 1024 * 1024 ? null : validateImageFile(file);
     setError(validationError ?? "");
     if (validationError) return;
 
@@ -66,7 +69,10 @@ export function ImageUploadField({
 
     try {
       const uploadContext = context ?? (folder === "team" ? "team-members" : folder) as import("@/lib/image-upload").ImageUploadContext;
-      const result = await uploadMedia(file, uploadContext, controller.signal);
+      const smaller = await compressImage(file);
+      const tooLarge = validateImageFile(smaller);
+      if (tooLarge) throw new Error(tooLarge);
+      const result = await uploadMedia(smaller, uploadContext, controller.signal);
       if (!controller.signal.aborted) onChange(result.secureUrl);
     } catch (err) {
       // Only display our own messages, never the API's raw error payload.
@@ -96,8 +102,8 @@ export function ImageUploadField({
 
   return (
     <fieldset className="min-w-0 space-y-3 rounded-sm border border-border p-3" aria-busy={uploading}>
-      <legend className="px-1 text-xs font-bold uppercase tracking-wide text-muted">
-        {label} {required && <span className="text-brand">*</span>}
+      <legend className="px-1 text-[15px] font-semibold">
+        {label} {required && <span className="font-normal text-muted">(needed)</span>}
       </legend>
       <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-sm border border-border bg-surface-muted">
         {preview && failedPreview !== preview ? (
@@ -145,8 +151,8 @@ export function ImageUploadField({
         }}
         className={`w-full rounded-sm border border-dashed px-3 py-4 text-sm transition focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60 ${dragging ? "border-brand bg-brand/5 text-brand" : "border-border text-muted hover:border-brand hover:text-brand"}`}
       >
-        <span className="block font-semibold">{uploading ? "Uploading..." : value ? "Change Image" : "Upload Image"}</span>
-        <span className="mt-1 block text-xs">Drag &amp; drop an image here or click to browse</span>
+        <span className="block font-semibold">{uploading ? "Uploading..." : value ? "Change image" : "Upload image"}</span>
+        <span className="mt-1 block">Drop a photo here or click to choose</span>
       </button>
       <input
         ref={fileInput}
@@ -161,10 +167,10 @@ export function ImageUploadField({
           if (file) void handleFile(file);
         }}
       />
-      <p className="text-xs text-muted">JPEG, PNG, WebP or AVIF. Smaller than 5 MB.</p>
-      <div className="flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-border" />OR<span className="h-px flex-1 bg-border" /></div>
-      <div>
-        <label htmlFor={id} className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">Image URL</label>
+      <p className="text-sm text-muted">JPEG, PNG, WebP or AVIF. Large photos are made smaller for you.</p>
+      <details open={failedPreview === preview && Boolean(preview)}>
+        <summary className="cursor-pointer text-sm text-muted">Use an image link instead</summary>
+        <label htmlFor={id} className="mb-1 mt-2 block text-sm font-semibold">Image link</label>
         <input
           id={id}
           name={name}
@@ -172,7 +178,6 @@ export function ImageUploadField({
           pattern="https?://.*"
           title="Enter an HTTP or HTTPS image URL."
           value={value}
-          required={required}
           readOnly={busy}
           placeholder="https://example.com/image.jpg"
           aria-describedby={error ? `${id}-error` : undefined}
@@ -181,10 +186,10 @@ export function ImageUploadField({
             setFailedPreview("");
             onChange(event.target.value);
           }}
-          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-base outline-none focus:border-accent"
         />
-      </div>
-      {error && <p id={`${id}-error`} role="alert" className="text-sm text-brand">{error}</p>}
+      </details>
+      {error && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-brand dark:text-brand-light">{error}</p>}
     </fieldset>
   );
 }

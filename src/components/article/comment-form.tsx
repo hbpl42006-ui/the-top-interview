@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Clock, AlertTriangle } from "lucide-react";
 
-export function CommentForm({ articleSlug }: { articleSlug: string }) {
+export function CommentForm({ storyId }: { storyId: string }) {
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
@@ -18,7 +18,7 @@ export function CommentForm({ articleSlug }: { articleSlug: string }) {
       const res = await fetch("/api/comments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ articleSlug, name, message }),
+        body: JSON.stringify({ article: storyId, name, message }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Something went wrong.");

@@ -5,9 +5,9 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'newsletter', NewsletterSubscriberViewSet)
-router.register(r'news-tips', NewsSubmissionViewSet)
-router.register(r'contact', ContactSubmissionViewSet)
+router.register(r'newsletter', NewsletterSubscriberViewSet, basename='newsletter')
+router.register(r'news-tips', NewsSubmissionViewSet, basename='news-tips')
+router.register(r'contact', ContactSubmissionViewSet, basename='contact')
 
 urlpatterns = [
     path('', include(router.urls)),

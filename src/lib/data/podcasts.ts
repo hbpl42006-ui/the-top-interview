@@ -22,53 +22,14 @@ function mapEpisode(e: any): PodcastEpisode {
   };
 }
 
+/** Demo rows play stock music instead of a real conversation, so readers never see them. */
+function isSampleEpisode(e: any) {
+  return String(e.audioUrl ?? "").includes("soundhelix.com");
+}
+
 export async function getAllEpisodes(): Promise<PodcastEpisode[]> {
   try {
-    return publishedRows<any>(await fetchApi<any>('/api/media/episodes/')).map(mapEpisode);
-  } catch (e) {
-    return [];
-  }
-}
-
-export interface AdminPodcastRow {
-  id: string;
-  slug: string;
-  episodeNumber: number;
-  title: string;
-  category: string;
-  status: string;
-  plays: number;
-  guestName: string;
-  duration: string;
-  audioUrl: string;
-  cover: string;
-  createdAt: Date;
-  updatedAt: Date;
-  description: string;
-  youtubeUrl: string;
-  spotifyUrl: string;
-  applePodcastsUrl: string;
-  featured: boolean;
-}
-
-export async function getAllEpisodesForAdmin(token?: string): Promise<AdminPodcastRow[]> {
-  try {
-    const data = await fetchApi<any>('/api/media/episodes/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((r: any) => ({
-      ...r,
-      guestName: r.guestName || "",
-      duration: r.duration || "",
-      audioUrl: r.audioUrl || "",
-      cover: r.cover || "",
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-      description: r.description || "",
-      youtubeUrl: r.youtubeUrl || "",
-      spotifyUrl: r.spotifyUrl || "",
-      applePodcastsUrl: r.applePodcastsUrl || "",
-      featured: r.featured || false,
-    }));
+    return publishedRows<any>(await fetchApi<any>('/api/media/episodes/')).filter((e) => !isSampleEpisode(e)).map(mapEpisode);
   } catch (e) {
     return [];
   }
@@ -76,7 +37,7 @@ export async function getAllEpisodesForAdmin(token?: string): Promise<AdminPodca
 
 export async function getEpisodeBySlug(slug: string): Promise<PodcastEpisode | undefined> {
   const row = await fetchPublishedBySlug<any>("/api/media/episodes/", slug);
-  return row && mapEpisode(row);
+  return row && !isSampleEpisode(row) ? mapEpisode(row) : undefined;
 }
 
 export async function getLatestEpisodes(limit = 4): Promise<PodcastEpisode[]> {

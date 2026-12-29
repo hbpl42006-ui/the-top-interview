@@ -1,73 +1,150 @@
-import { AdminTopbar } from "@/components/admin/admin-topbar";
-import { StatCard } from "@/components/admin/stat-card";
-import { AnalyticsCharts } from "@/components/admin/analytics-charts";
-import { getAnalyticsSummary } from "@/lib/data/analytics";
-import { formatViews } from "@/lib/utils";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { PenLine } from "lucide-react";
+import { ActivityList } from "@/components/admin/activity-list";
+import { AdminMain, AdminTopbar } from "@/components/admin/admin-topbar";
+import { StatusPill } from "@/components/admin/status-pill";
+import { buttonClass, EmptyState, Panel } from "@/components/admin/ui";
+import { can } from "@/lib/admin/roles";
+import { cmsGet, requireStaff } from "@/lib/admin/server";
+import { istDateTime, istDayStart, istTime, istToday } from "@/lib/admin/time";
+import { STORY_TYPES, type AuditRow, type StoryRow } from "@/lib/admin/types";
 
-export default async function AdminDashboardPage() {
-  const summary = await getAnalyticsSummary();
+interface Group { count: number; items: StoryRow[] }
+interface Dashboard {
+  content?: Record<"inReview" | "drafts" | "scheduledToday" | "needsImage", Group>;
+  activity?: AuditRow[];
+  inbox?: { comments: number; submissions: number; contact: number };
+  analytics?:
+    | { connected: false }
+    | { connected: true; views: number; dailyVisitors: number; topPages: { path: string; views: number }[]; topReferrers: { referrer: string; views: number }[] };
+}
+
+export default async function DashboardPage() {
+  const { user, role } = await requireStaff();
+  const data = await cmsGet<Dashboard>(`dashboard/?dayStart=${encodeURIComponent(istDayStart(istToday()))}`);
+  const canWrite = can(role, "content.write");
+  const publishes = can(role, "content.publish");
 
   return (
     <>
-      <AdminTopbar title="Analytics Dashboard" />
-      <div className="flex-1 space-y-8 p-4 sm:p-6">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Published News"
-            value={formatViews(summary.content.news.published)}
-            hint={`${summary.content.news.draft} in draft`}
-            accent
-          />
-          <StatCard label="Ground Reports" value={formatViews(summary.content.groundReports)} />
-          <StatCard label="Interviews" value={formatViews(summary.content.interviews)} />
-          <StatCard label="Newsletter Subscribers" value={formatViews(summary.engagement.newsletterSubscribers)} />
+      <AdminTopbar title="Dashboard" />
+      <AdminMain>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="headline text-3xl sm:text-4xl">Hello, {user.name?.split(" ")[0]}</p>
+          {canWrite && (
+            <Link href="/admin/content/new" className={buttonClass("primary", "min-h-12 w-full px-6 text-base sm:w-auto")}>
+              <PenLine size={19} aria-hidden /> Start writing
+            </Link>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="Podcast Episodes" value={formatViews(summary.content.podcastEpisodes)} />
-          <StatCard label="Videos" value={formatViews(summary.content.videos)} />
-          <StatCard label="Pending Comments" value={formatViews(summary.engagement.pendingComments)} />
-          <StatCard label="Pending Submissions" value={formatViews(summary.engagement.pendingSubmissions + summary.engagement.pendingContact)} />
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-6">
+            {data.content && (
+              <>
+                <StoryGroup title={publishes ? "Waiting for your review" : "Sent for review"} group={data.content.inReview} href="/admin/content?status=IN_REVIEW" empty="No story is waiting for review." />
+                <StoryGroup title="Drafts" group={data.content.drafts} href="/admin/content?status=DRAFT" empty="No drafts. Press “Start writing” to begin a story." />
+                <StoryGroup title="Going live today" group={data.content.scheduledToday} href="/admin/content?status=SCHEDULED" empty="Nothing is scheduled for today." time />
+                <StoryGroup title="Needs a real image" group={data.content.needsImage} href="/admin/content?needsImage=true" empty="Every story has its own image." />
+              </>
+            )}
+            {data.inbox && <InboxPanel inbox={data.inbox} />}
+          </div>
+          <div className="min-w-0 space-y-6">
+            {data.analytics && <AnalyticsPanel analytics={data.analytics} canSetUp={can(role, "settings")} />}
+            {data.activity && <Panel title="Recent activity"><ActivityList rows={data.activity} /></Panel>}
+          </div>
         </div>
-
-        <AnalyticsCharts contentByState={summary.contentByState} />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <RankedList title="Most-Read Stories" items={summary.topArticles.map((a) => ({ label: a.label, meta: `${formatViews(a.value)} views` }))} />
-          <RankedList title="Popular Ground Reports" items={summary.topGroundReports.map((r) => ({ label: r.label, meta: `${formatViews(r.value)} views` }))} />
-          <RankedList title="Popular Podcasts" items={summary.topEpisodes.map((p) => ({ label: p.label, meta: `${formatViews(p.value)} plays` }))} />
-        </div>
-
-        <p className="text-xs text-muted">
-          Visitor traffic, device and search-term analytics require a pageview-logging pipeline (see the
-          <code className="mx-1 font-mono">AnalyticsEvent</code> model in Django) or a
-          provider like GA4 wired up via <code className="mx-1 font-mono">NEXT_PUBLIC_GA_MEASUREMENT_ID</code>. The figures above are
-          all real counts from the database.
-        </p>
-      </div>
+      </AdminMain>
     </>
   );
 }
 
-function RankedList({ title, items }: { title: string; items: { label: string; meta: string }[] }) {
+function StoryGroup({ title, group, href, empty, time = false }: { title: string; group: Group; href: string; empty: string; time?: boolean }) {
   return (
-    <div className="rounded-lg border border-border bg-surface p-5">
-      <h2 className="mb-3 font-serif text-lg font-bold">{title}</h2>
-      {items.length === 0 ? (
-        <p className="text-sm text-muted">No published content yet.</p>
+    <Panel title={group.count ? `${title} (${group.count})` : title} action={group.count > 0 && <SeeAll href={href} />}>
+      {group.count === 0 ? (
+        <p className="text-muted">{empty}</p>
       ) : (
-        <ol className="space-y-2.5">
-          {items.map((item, i) => (
-            <li key={i} className="flex items-start justify-between gap-3 text-sm">
-              <span className="line-clamp-1 flex-1">
-                <span className="mr-1.5 font-bold text-brand">{i + 1}.</span>
-                {item.label}
-              </span>
-              <span className="shrink-0 text-xs text-muted">{item.meta}</span>
+        <ul className="-mb-2 divide-y divide-border">
+          {group.items.map((story) => (
+            <li key={story.id}>
+              <Link href={`/admin/content/${story.id}`} className="group flex items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="line-clamp-2 font-semibold group-hover:underline group-hover:underline-offset-4">{story.title || story.titleHi || "Untitled"}</span>
+                  <span className="block text-[15px] text-muted">
+                    {[STORY_TYPES[story.type].label, story.reporter?.name, time && story.publishedAt ? istTime(story.publishedAt) : istDateTime(story.updatedAt)].filter(Boolean).join(", ")}
+                  </span>
+                </span>
+                {!time && <StatusPill status={story.displayStatus} />}
+              </Link>
             </li>
           ))}
-        </ol>
+        </ul>
       )}
-    </div>
+    </Panel>
+  );
+}
+
+function SeeAll({ href, children = "See all" }: { href: string; children?: ReactNode }) {
+  return <Link href={href} className="shrink-0 text-[15px] font-semibold text-accent underline-offset-4 hover:underline">{children}</Link>;
+}
+
+function InboxPanel({ inbox }: { inbox: NonNullable<Dashboard["inbox"]> }) {
+  const rows = [
+    { count: inbox.submissions, label: "News sent by readers", tab: "submissions" },
+    { count: inbox.comments, label: "Comments to approve", tab: "comments" },
+    { count: inbox.contact, label: "Contact messages", tab: "contact" },
+  ].filter((row) => row.count > 0);
+  return (
+    <Panel title="From readers">
+      {rows.length === 0 ? (
+        <p className="text-muted">Nothing new. Comments and news from readers show here.</p>
+      ) : (
+        <ul className="-mb-2 divide-y divide-border">
+          {rows.map((row) => (
+            <li key={row.tab}>
+              <Link href={`/admin/inbox?tab=${row.tab}`} className="flex items-center justify-between gap-3 py-3 font-semibold underline-offset-4 hover:underline">
+                {row.label}<span className="text-xl tabular-nums">{row.count}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function AnalyticsPanel({ analytics, canSetUp }: { analytics: NonNullable<Dashboard["analytics"]>; canSetUp: boolean }) {
+  if (!analytics.connected) {
+    return (
+      <Panel title="Visitors">
+        <EmptyState title="Analytics not connected">
+          Visitor numbers show here once counting is on.{" "}
+          {canSetUp ? <Link href="/admin/settings/analytics" className="font-semibold text-accent underline underline-offset-4">Set it up</Link> : "Ask an admin to turn it on."}
+        </EmptyState>
+      </Panel>
+    );
+  }
+  return (
+    <Panel title="Visitors, last 7 days">
+      <p className="text-4xl font-bold tabular-nums">{analytics.views.toLocaleString("en-IN")}</p>
+      <p className="text-[15px] text-muted">page views. Visitors, counted once a day: {analytics.dailyVisitors.toLocaleString("en-IN")}</p>
+      <CountList title="Most read pages" rows={analytics.topPages.map((row) => ({ label: row.path === "/" ? "Home page" : row.path, views: row.views }))} />
+      <CountList title="Came from" rows={analytics.topReferrers.map((row) => ({ label: row.referrer, views: row.views }))} />
+    </Panel>
+  );
+}
+
+function CountList({ title, rows }: { title: string; rows: { label: string; views: number }[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <>
+      <h3 className="mt-4 border-t border-border pt-3 font-semibold">{title}</h3>
+      <ul className="mt-1 text-[15px]">
+        {rows.map((row) => <li key={row.label} className="flex justify-between gap-3 py-1"><span className="min-w-0 truncate">{row.label}</span><span className="tabular-nums text-muted">{row.views}</span></li>)}
+      </ul>
+    </>
   );
 }

@@ -1,24 +1,32 @@
 import { cn } from "@/lib/utils";
+import { STATUS_LABELS } from "@/lib/admin/types";
+
+const GREEN = "bg-green-600/10 text-green-800 dark:text-green-300";
+const AMBER = "bg-amber-500/15 text-amber-800 dark:text-amber-300";
+const BLUE = "bg-blue-500/10 text-blue-800 dark:text-blue-300";
+const RED = "bg-brand/10 text-brand dark:text-brand-light";
 
 const STYLES: Record<string, string> = {
-  published: "bg-green-600/10 text-green-700 dark:text-green-400",
-  draft: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  scheduled: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  unpublished: "bg-surface-muted text-muted",
-  pending: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  approved: "bg-green-600/10 text-green-700 dark:text-green-400",
-  rejected: "bg-brand/10 text-brand",
-  reviewed: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  active: "bg-green-600/10 text-green-700 dark:text-green-400",
-  paused: "bg-surface-muted text-muted",
-  resolved: "bg-green-600/10 text-green-700 dark:text-green-400",
-  spam: "bg-brand/10 text-brand",
+  PUBLISHED: GREEN,
+  APPROVED: GREEN,
+  RESOLVED: GREEN,
+  ACTIVE: GREEN,
+  DRAFT: AMBER,
+  PENDING: AMBER,
+  IN_REVIEW: BLUE,
+  REVIEWED: BLUE,
+  SCHEDULED: "bg-violet-500/10 text-violet-800 dark:text-violet-300",
+  REJECTED: RED,
+  SPAM: RED,
 };
 
+const LABELS: Record<string, string> = { ...STATUS_LABELS, PENDING: "Waiting", UNPUBLISHED: "Hidden", ACTIVE: "Active", INACTIVE: "Off" };
+
 export function StatusPill({ status }: { status: string }) {
+  const label = LABELS[status] ?? status.charAt(0) + status.slice(1).toLowerCase();
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold capitalize", STYLES[status] ?? "bg-surface-muted text-muted")}>
-      {status}
+    <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-sm px-2 py-0.5 text-sm font-semibold", STYLES[status] ?? "bg-surface-muted text-muted")}>
+      {label}
     </span>
   );
 }

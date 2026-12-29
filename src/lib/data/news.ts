@@ -1,4 +1,4 @@
-import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
+import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { NewsArticle, Category, ContentType } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
@@ -18,6 +18,7 @@ function mapArticle(a: any): NewsArticle {
   const type: ContentType = a.category?.name === "Ground Reports" ? "ground-report" : "news";
 
   return {
+    id: a.id,
     slug: a.slug,
     type,
     headline: a.headline,
@@ -28,7 +29,11 @@ function mapArticle(a: any): NewsArticle {
     image: safeImageUrl(a.image),
     videoUrl: a.videoUrl ?? undefined,
     excerpt: a.excerpt,
-    body: (a.body || "").split(/\n{2,}/).filter(Boolean),
+    bodyHtml: a.bodyHtml ?? "",
+    imageAlt: a.imageAlt ?? "",
+    metaTitle: a.metaTitle || undefined,
+    metaDescription: a.metaDescription || undefined,
+    ogImage: a.ogImage || undefined,
     quote: a.quoteText ? { text: a.quoteText, attribution: a.quoteAttribution ?? "" } : undefined,
     keyPoints: a.keyPoints ?? undefined,
     reporter: a.reporter?.slug ?? "",
@@ -57,49 +62,8 @@ export async function getAllNews(): Promise<NewsArticle[]> {
   }
 }
 
-export interface AdminNewsRow {
-  id: string;
-  slug: string;
-  headline: string;
-  status: string;
-  views: number;
-  isBreaking: boolean;
-  isFeatured: boolean;
-  category: { name: string };
-  reporter: { name: string };
-  createdAt: Date;
-  updatedAt: Date;
-  excerpt: string;
-  body: string;
-  image: string;
-  categoryId: string;
-  reporterId: string;
-}
-
-export async function getAllNewsForAdmin(token?: string): Promise<AdminNewsRow[]> {
-  try {
-    const data = await fetchApi<any>('/api/news/articles/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    // admin table expects raw data similar to Prisma + category.name and reporter.name
-    return rows.map((r: any) => ({
-      ...r,
-      category: r.category || { name: "" },
-      reporter: r.reporter || { name: "" },
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-      excerpt: r.excerpt || "",
-      body: r.body || "",
-      image: r.image || "",
-      categoryId: r.category_id || "",
-      reporterId: r.reporter_id || "",
-    }));
-  } catch (e) {
-    return [];
-  }
-}
-
-export async function getArticleBySlug(slug: string): Promise<NewsArticle | undefined> {
-  const row = await fetchPublishedBySlug<any>("/api/news/articles/", slug);
+export async function getArticleBySlug(slug: string, previewToken?: string): Promise<NewsArticle | undefined> {
+  const row = await fetchStory<any>("NEWS", "/api/news/articles/", slug, previewToken);
   return row && mapArticle(row);
 }
 

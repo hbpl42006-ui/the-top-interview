@@ -21,7 +21,7 @@ function mapVideo(v: any): Video {
  * The real videos are listed from YouTube instead. These can go once the rows
  * are deleted in the admin panel.
  */
-const SAMPLE_SLUGS = new Set([
+export const SAMPLE_SLUGS = new Set([
   "mla-sunita-rawat-on-farmer-dues",
   "patna-flyover-collapse-breaking",
   "kushinagar-farmers-crop-loss",
@@ -43,51 +43,29 @@ async function getAdminVideos(): Promise<Video[]> {
   }
 }
 
+/** YouTube ids an editor has hidden in the admin panel. */
+async function getHiddenVideoIds(): Promise<Set<string>> {
+  try {
+    return new Set(await fetchApi<string[]>("/api/media/videos/hidden/"));
+  } catch {
+    return new Set();
+  }
+}
+
 /** Videos added in the admin panel plus everything from the YouTube channel, newest first. */
 export async function getAllVideos(limit?: number): Promise<Video[]> {
-  const [admin, channel] = await Promise.all([getAdminVideos(), getChannelVideos()]);
+  const [admin, channel, hidden] = await Promise.all([getAdminVideos(), getChannelVideos(), getHiddenVideoIds()]);
   // A video added by an editor keeps the editor's title and category.
   const added = new Set(admin.map((v) => v.youtubeId));
-  return [...admin, ...channel.filter((v) => !added.has(v.youtubeId))]
+  return [...admin, ...channel.filter((v) => !added.has(v.youtubeId) && !hidden.has(v.youtubeId))]
     .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
     .slice(0, limit || undefined);
-}
-
-export interface AdminVideoRow {
-  id: string;
-  slug: string;
-  title: string;
-  category: string;
-  status: string;
-  views: number;
-  youtubeId: string;
-  duration: string;
-  thumbnail: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export async function getAllVideosForAdmin(token?: string): Promise<AdminVideoRow[]> {
-  try {
-    const data = await fetchApi<any>('/api/media/videos/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((r: any) => ({
-      ...r,
-      youtubeId: r.youtubeId || "",
-      duration: r.duration || "",
-      thumbnail: r.thumbnail || "",
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-    }));
-  } catch (e) {
-    return [];
-  }
 }
 
 export async function getVideoBySlug(slug: string): Promise<Video | undefined> {
   // Sample rows resolve to the real video, so their old links redirect to it.
   const channelVideo = await getChannelVideo(slug);
-  if (channelVideo) return channelVideo;
+  if (channelVideo) return (await getHiddenVideoIds()).has(channelVideo.youtubeId) ? undefined : channelVideo;
   const row = await fetchPublishedBySlug<any>("/api/media/videos/", slug);
   if (!row) return undefined;
   return SAMPLE_SLUGS.has(row.slug) ? getChannelVideo(row.youtubeId) : mapVideo(row);
@@ -97,6 +75,28 @@ export async function getVideoBySlug(slug: string): Promise<Video | undefined> {
 export async function getVideosByCategory(category: string): Promise<Video[]> {
   const videos = await getAllVideos();
   return category === "All" ? videos : videos.filter((v) => v.category === category);
+}
+
+/**
+ * Sit-down conversations from the channel. YouTube has no podcast playlist for
+ * them, so these are listed by hand. New videos join by themselves when the
+ * title says podcast or interview (in English or Hindi).
+ */
+const PODCAST_VIDEO_IDS = new Set([
+  "fw5Av7tGg28",
+  "W9UjAHEoinI",
+  "sMIlhXxCoJU",
+  "EZO01QprsNE",
+  "SGUj6lDjblM",
+  "ID_CIa9GPto",
+  "_f_WvFD9PMs",
+]);
+
+export async function getPodcastVideos(limit?: number): Promise<Video[]> {
+  return (await getAllVideos())
+    .filter((v) => PODCAST_VIDEO_IDS.has(v.youtubeId) || (!v.isShort && (v.category === "podcast" || v.category === "interview")))
+    .map((v): Video => (v.category === "interview" ? v : { ...v, category: "podcast" }))
+    .slice(0, limit);
 }
 
 export async function getRelatedVideos(current: Video, limit = 4): Promise<Video[]> {

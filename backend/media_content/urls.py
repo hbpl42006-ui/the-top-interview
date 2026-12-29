@@ -6,11 +6,11 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'guests', GuestViewSet)
-router.register(r'interviews', InterviewViewSet)
-router.register(r'podcasts', PodcastViewSet)
-router.register(r'episodes', PodcastEpisodeViewSet)
-router.register(r'videos', VideoViewSet)
+router.register(r'guests', GuestViewSet, basename='guests')
+router.register(r'interviews', InterviewViewSet, basename='interviews')
+router.register(r'podcasts', PodcastViewSet, basename='podcasts')
+router.register(r'episodes', PodcastEpisodeViewSet, basename='episodes')
+router.register(r'videos', VideoViewSet, basename='videos')
 
 urlpatterns = [
     path('', include(router.urls)),

@@ -15,19 +15,3 @@ export async function getActiveAdsForPlacement(placement: string) {
     return [];
   }
 }
-
-export async function getAllAds(token?: string) {
-  try {
-    const data = await fetchApi<any>('/api/marketing/ads/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((r: any) => ({
-      ...r,
-      startDate: r.startDate ? new Date(r.startDate) : null,
-      endDate: r.endDate ? new Date(r.endDate) : null,
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-    }));
-  } catch (e) {
-    return [];
-  }
-}

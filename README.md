@@ -18,7 +18,7 @@ cp .env.example .env
 
 # 3. Install deps, migrate, seed
 npm install
-npm run db:seed
+python backend/manage.py migrate
 npm run db:seed
 
 # 4. Run
@@ -37,23 +37,22 @@ Everything below is implemented against a real PostgreSQL database, not mock dat
 |---|---|
 | Database | PostgreSQL via Django ORM. Current migrations live under `backend/*/migrations/`; the legacy SQL migration archive is retained for reference |
 | Public site | Every page (home, news, ground reports, interviews, podcasts, videos, special reports, categories, locations, reporters, trending, search) reads live from Postgres |
-| Admin CMS | Full CRUD for News, Ground Reports, Interviews, Podcasts, Videos, Special Reports, Categories, Locations, Reporters, Users, Comments (moderation), Citizen Submissions, Contact enquiries, Advertisements, Newsletter — all backed by REST API routes under `src/app/api/*` |
+| Admin CMS | One Content section for News, Ground Reports, Interviews and Special Reports, with draft, review, schedule and publish steps. Podcasts, Videos, Categories, Locations, Reporters, reader messages, Newsletter and Settings have their own pages. All of it goes through `/api/cms/` on the Django API |
 | Authentication | Auth.js v5, credentials + bcrypt, JWT sessions. `/admin/*` is protected by `src/proxy.ts` (Edge-safe check) **and** a server-side session check in every admin layout/page (defense in depth) |
-| Authorization | Role checks (`src/lib/authz.ts`) on every mutating API route — e.g. only `SUPER_ADMIN` can manage Users, only `PODCAST_MANAGER`/`ADMIN`/`SUPER_ADMIN` can manage podcasts |
-| Public forms | Contact, Newsletter, Public Voice and "Send Us News" all validate (Zod), rate-limit per IP, and persist to Postgres |
+| Authorization | Role checks in `backend/cms/permissions.py` on every admin endpoint. `src/lib/admin/roles.ts` only hides menus |
+| Public forms | Contact, Newsletter, Public Voice, comments and "Send Us News" are checked and rate limited by the API and saved to Postgres |
 | Search | `/api/search` proxies Django ORM search across news, ground reports, interviews, podcasts, and reporters |
-| Pagination | `/news` and `/api/news` are paginated (`?page=`) rather than loading everything at once |
+| Pagination | `/news` is paginated (`?page=`) rather than loading everything at once |
 | SEO | Per-page metadata, Open Graph, JSON-LD (NewsArticle/VideoObject/BreadcrumbList/NewsMediaOrganization), dynamic `sitemap.xml`/`robots.txt` — all generated from live DB content |
 
 **Not implemented** (clearly marked in code where relevant, with the env var that would unlock it):
 
 | Feature | What's there now | To finish it |
 |---|---|---|
-| Cloudinary media upload | `/api/upload` route + `src/lib/cloudinary.ts` fully implemented, returns a clear 503 if unconfigured | Set `CLOUDINARY_CLOUD_NAME`/`CLOUDINARY_API_KEY`/`CLOUDINARY_API_SECRET`. Only wired into a server route so far — most admin "New X" forms still take an image URL rather than a file picker; the upload endpoint is ready to be wired into them |
+| Cloudinary media upload | Admin image fields shrink photos, turn them into WebP and upload them. Returns a clear 503 if not configured | Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` |
 | Transactional email | Contact form saves to DB; no email is sent | Add `EMAIL_PROVIDER_API_KEY` (Resend/SendGrid) and call it from `src/app/api/contact/route.ts` |
-| Visitor/traffic analytics | Admin dashboard shows real **content** counts (published/draft, comments, submissions) and content-by-state, not fabricated traffic numbers | Wire up `NEXT_PUBLIC_GA_MEASUREMENT_ID` or log pageviews into the `AnalyticsEvent` model already defined in the schema |
+| Visitor analytics | Built, off by default. No cookies, no IP addresses; visitors are a hash that changes every day | Set `NEXT_PUBLIC_ANALYTICS_ENABLED=true` and redeploy the website |
 | Push notifications | Not implemented | Add a service worker + `NEXT_PUBLIC_VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` |
-| Special report chapter editor | Create form supports one chapter at a time | Extend the admin form or edit rows directly (Json columns) until a rich multi-chapter editor is built |
 
 ## Environment variables
 
@@ -91,9 +90,33 @@ Never reset production data; use Django migrations for schema changes.
 
 ## Roles
 
-`SUPER_ADMIN`, `ADMIN`, `EDITOR`, `REPORTER`, `VIDEO_EDITOR`, `PODCAST_MANAGER`, `MODERATOR`, `USER` — defined in
-`backend/accounts/models.py` (`UserRole` choices) and enforced in `src/lib/authz.ts`. Only `SUPER_ADMIN` can manage other
-users; content roles are scoped per section (e.g. `PODCAST_MANAGER` can't delete News).
+| Role | Can do |
+|---|---|
+| Super Admin | Everything, including user accounts and settings |
+| Editor | Write, edit and publish any story, manage videos, podcasts, categories, reporters and reader messages |
+| Reporter | Write own stories and send them for review. Cannot publish, and cannot open other reporters' stories |
+| Viewer | Read stories, videos and podcasts. Changes nothing |
+
+Older accounts with `ADMIN`, `VIDEO_EDITOR`, `PODCAST_MANAGER` or `MODERATOR` keep working with narrower rights.
+`USER` is a reader account without admin access. The rules live in `backend/cms/permissions.py`.
+
+## Content and publishing
+
+- All four story types share the `Content` table (`backend/cms/models.py`). Fields only one type needs are in `extra`.
+- Statuses: `DRAFT`, `IN_REVIEW`, `PUBLISHED`, `ARCHIVED`. A published story with a future `publishedAt` is scheduled and
+  appears by itself at that time, so no background worker is needed.
+- The old story tables are no longer read or written. They stay as a backup until someone drops them on purpose.
+- Public endpoints return only published stories whose time has come. Drafts open only through a signed preview link that
+  works for 2 hours.
+- `python backend/manage.py clean_demo_content` lists demo stories and podcasts. Add `--apply` to archive them.
+
+## Tests
+
+```bash
+cd backend
+python manage.py test                                   # in-memory SQLite
+TEST_DATABASE_URL=postgresql://... python manage.py test   # the same tests on Postgres
+```
 
 ## Deploying to Railway
 
@@ -122,20 +145,17 @@ src/
     admin/
       login/            Public login page (outside the protected group)
       (dashboard)/      Everything else under /admin — protected, has the sidebar shell
-    api/                REST routes: news, ground-reports, interviews, podcasts, videos,
-                        special-reports, categories, locations, reporters, users, comments,
-                        submissions, contact, newsletter, ads, search, upload, auth
+    api/                cms (passes admin requests to the Django API), upload, auth, search, track and public forms
   auth.ts / auth.config.ts   Auth.js v5 config, split for Edge (proxy) vs Node (everywhere else)
   proxy.ts             Edge request hook that protects /admin/* (Next 16's renamed "middleware")
   lib/
-    data/               Server-only Prisma query functions, one file per content type
-    validation.ts       Zod schemas shared between forms and API routes
-    authz.ts            Role-check helpers used by every mutating API route
+    data/               Server-only functions that read the public API, one file per content type
+    admin/              Admin helpers: roles, API client, Indian time
     api-response.ts     Consistent {success, data|error} JSON envelope + safe error handling
     rate-limit.ts        In-memory per-IP rate limiting for public forms
     cloudinary.ts        Server-only media upload helper
   components/
-    admin/              Admin CMS shell, tables, charts
+    admin/              Admin shell, lists, story editor
     article/, cards/, home/, layout/, podcast/, search/   Public site UI
 ```
 
@@ -145,5 +165,5 @@ src/
 - **TypeScript**, **Tailwind CSS v4**
 - **Prisma 6** + **PostgreSQL**
 - **Auth.js v5** (Credentials provider, JWT sessions, bcrypt password hashing)
-- **Zod** for validation, **recharts** for the admin dashboard, **lucide-react**/**react-icons** for icons
+- **Zod** for validation, **Tiptap** for the story editor, **lucide-react**/**react-icons** for icons
 - **Cloudinary** for media storage (server-side only — the API secret never reaches the browser)

@@ -2,6 +2,8 @@ from rest_framework import serializers
 from .models import Category, Tag, State, City, SiteSetting, SocialLink
 
 class CategorySerializer(serializers.ModelSerializer):
+    storyCount = serializers.IntegerField(read_only=True)
+
     class Meta:
         model = Category
         fields = '__all__'
@@ -26,8 +28,8 @@ class StateSerializer(serializers.ModelSerializer):
 
     def get_storyCount(self, obj):
         return (
-            getattr(obj, 'published_article_count', 0)
-            + getattr(obj, 'published_ground_report_count', 0)
+            getattr(obj, 'newsCount', 0)
+            + getattr(obj, 'groundReportCount', 0)
         )
 
 class SiteSettingSerializer(serializers.ModelSerializer):

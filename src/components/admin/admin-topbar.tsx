@@ -1,46 +1,33 @@
+import type { ReactNode } from "react";
 import { LogOut } from "lucide-react";
 import { auth } from "@/auth";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { AdminMobileMenu } from "@/components/admin/admin-mobile-menu";
+import { ROLE_LABELS } from "@/lib/admin/roles";
 import { logout } from "@/app/admin/(dashboard)/logout-action";
 
-export async function AdminTopbar({ title }: { title: string }) {
+export async function AdminTopbar({ title, action }: { title: string; action?: ReactNode }) {
   const session = await auth();
-  const name = session?.user?.name ?? "Admin";
-  const initials = name
-    .split(" ")
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-3 sm:px-6">
-      <div className="flex items-center gap-3">
-        <AdminMobileMenu role={session?.user?.role} />
-        <h1 className="font-serif text-lg font-bold sm:text-xl">{title}</h1>
-      </div>
-      <div className="flex items-center gap-3">
-        <ThemeToggle />
-        <div className="hidden items-center gap-2 sm:flex">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
-            {initials || "AD"}
-          </span>
-          <div className="text-sm">
-            <p className="font-semibold leading-tight">{name}</p>
-            <p className="text-[11px] leading-tight text-muted">{session?.user?.role.replace("_", " ")}</p>
-          </div>
+    <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2 sm:px-6">
+      <h1 className="headline min-w-0 text-xl sm:text-2xl">{title}</h1>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        {action}
+        <div className="hidden text-right text-sm leading-tight md:block">
+          <p className="font-semibold">{session?.user?.name}</p>
+          <p className="text-muted">{session?.user && ROLE_LABELS[session.user.role]}</p>
         </div>
+        <ThemeToggle />
         <form action={logout}>
-          <button
-            type="submit"
-            title="Sign out"
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-border transition hover:border-brand hover:text-brand"
-          >
-            <LogOut size={16} />
+          <button type="submit" aria-label="Sign out" title="Sign out" className="flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-surface-muted">
+            <LogOut size={18} />
           </button>
         </form>
       </div>
     </header>
   );
+}
+
+export function AdminMain({ children }: { children: ReactNode }) {
+  return <main id="main-content" className="min-w-0 flex-1 space-y-6 p-4 pb-28 sm:p-6 sm:pb-28 lg:pb-10">{children}</main>;
 }

@@ -1,0 +1,74 @@
+"""
+What each role may do. This is the single source of truth: every admin endpoint
+checks it on the server. src/lib/admin/roles.ts mirrors it only to hide menus.
+"""
+from rest_framework.permissions import BasePermission
+
+from accounts.models import UserRole
+
+CONTENT_VIEW = 'content.view'          # see every story, including drafts
+CONTENT_WRITE = 'content.write'        # create stories and edit own ones
+CONTENT_PUBLISH = 'content.publish'    # edit, publish, archive and delete any story
+PODCASTS = 'podcasts'
+VIDEOS = 'videos'
+MEDIA_VIEW = 'media.view'              # read-only podcasts and videos
+TAXONOMY = 'taxonomy'                  # categories, locations, reporters
+MODERATION = 'moderation'              # comments, submissions, contact messages
+SETTINGS = 'settings'                  # team, ads, newsletter, audit log
+USERS = 'users'
+
+EDITOR_CAPS = {CONTENT_VIEW, CONTENT_WRITE, CONTENT_PUBLISH, PODCASTS, VIDEOS, MEDIA_VIEW, TAXONOMY, MODERATION}
+
+ROLE_CAPS = {
+    UserRole.SUPER_ADMIN: EDITOR_CAPS | {SETTINGS, USERS},
+    UserRole.EDITOR: EDITOR_CAPS,
+    UserRole.REPORTER: {CONTENT_WRITE},
+    UserRole.VIEWER: {CONTENT_VIEW, MEDIA_VIEW},
+    # Older roles, kept so existing accounts go on working.
+    UserRole.ADMIN: EDITOR_CAPS | {SETTINGS},
+    UserRole.VIDEO_EDITOR: {VIDEOS, MEDIA_VIEW},
+    UserRole.PODCAST_MANAGER: {PODCASTS, MEDIA_VIEW},
+    UserRole.MODERATOR: {MODERATION},
+    # Reader accounts have no admin access.
+    UserRole.USER: set(),
+}
+
+
+def has_cap(user, capability):
+    return bool(user and user.is_authenticated and user.is_active and capability in ROLE_CAPS.get(user.role, set()))
+
+
+def is_staff_member(user):
+    return bool(user and user.is_authenticated and ROLE_CAPS.get(user.role))
+
+
+class IsStaffMember(BasePermission):
+    def has_permission(self, request, view):
+        return is_staff_member(request.user)
+
+
+def requires(write, read=None):
+    """Permission class: `read` for GET, `write` for everything else."""
+    class CapabilityPermission(BasePermission):
+        def has_permission(self, request, view):
+            if request.method in ('GET', 'HEAD', 'OPTIONS'):
+                return has_cap(request.user, read or write) or has_cap(request.user, write)
+            return has_cap(request.user, write)
+    return CapabilityPermission
+
+
+class ContentPermission(BasePermission):
+    """Reporters work on their own unpublished stories; editors on all of them; viewers only read."""
+
+    def has_permission(self, request, view):
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            return has_cap(request.user, CONTENT_VIEW) or has_cap(request.user, CONTENT_WRITE)
+        return has_cap(request.user, CONTENT_WRITE)
+
+    def has_object_permission(self, request, view, obj):
+        user = request.user
+        if has_cap(user, CONTENT_PUBLISH):
+            return True
+        if request.method in ('GET', 'HEAD', 'OPTIONS'):
+            return has_cap(user, CONTENT_VIEW) or obj.is_owned_by(user)
+        return has_cap(user, CONTENT_WRITE) and obj.is_owned_by(user) and obj.status in ('DRAFT', 'IN_REVIEW')

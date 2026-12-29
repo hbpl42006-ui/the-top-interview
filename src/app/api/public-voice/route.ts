@@ -1,24 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { proxyToDjango } from "@/lib/api/proxy";
+import { fail, ok } from "@/lib/api-response";
+import { apiResults, fetchApi } from "@/lib/api/client";
 
-/**
- * Public endpoint used by the frontend to show
- * approved Public Voice submissions.
- *
- * IMPORTANT:
- * Never expose `contact` publicly.
- */
-export async function GET(request: NextRequest) {
+/** Reader stories an editor has approved. The API leaves out contact details. */
+export async function GET() {
   try {
-    const proxyRequest = new NextRequest(request.url, {
-      method: 'GET',
-      headers: request.headers
-    });
-    // Assuming backend endpoint filters if we pass query params, or we just pass them.
-    // The previous Next.js code only fetched PUBLISHED and PUBLIC_VOICE.
-    return proxyToDjango(proxyRequest, '/api/submissions/news-tips/?source=PUBLIC_VOICE&status=PUBLISHED&ordering=-submittedAt');
-  } catch (error: any) {
-    if (error.message === 'Forbidden') return NextResponse.json({ success: false, error: "Forbidden" }, { status: 403 });
-    return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    return ok(apiResults(await fetchApi<{ results: unknown[] }>("/api/submissions/news-tips/")));
+  } catch (error) {
+    console.error("[public-voice] failed:", error);
+    return fail("Failed to load community stories.", 502);
   }
 }

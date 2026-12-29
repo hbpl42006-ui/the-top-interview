@@ -6,12 +6,12 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register(r'reporters', ReporterViewSet)
-router.register(r'articles', NewsArticleViewSet)
-router.register(r'ground-reports', GroundReportViewSet)
-router.register(r'special-reports', SpecialReportViewSet)
-router.register(r'team', TeamMemberViewSet)
-router.register(r'comments', CommentViewSet)
+router.register(r'reporters', ReporterViewSet, basename='reporters')
+router.register(r'articles', NewsArticleViewSet, basename='articles')
+router.register(r'ground-reports', GroundReportViewSet, basename='ground-reports')
+router.register(r'special-reports', SpecialReportViewSet, basename='special-reports')
+router.register(r'team', TeamMemberViewSet, basename='team')
+router.register(r'comments', CommentViewSet, basename='comments')
 
 urlpatterns = [
     path('', include(router.urls)),

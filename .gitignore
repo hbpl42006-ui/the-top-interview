@@ -47,3 +47,5 @@ backend/**/__pycache__/
 **/__pycache__/
 *.py[cod]
 backend/staticfiles/
+backend/.cache/
+backend/db.sqlite3

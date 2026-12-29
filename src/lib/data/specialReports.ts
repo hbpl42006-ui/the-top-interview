@@ -1,4 +1,4 @@
-import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
+import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { SpecialReport } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
@@ -7,6 +7,14 @@ function mapSpecialReport(s: any): SpecialReport {
     slug: s.slug,
     title: s.title,
     dek: s.dek,
+    seriesName: s.seriesName || undefined,
+    reporterName: s.reporterDetail?.name ?? "",
+    reporter: s.reporterDetail?.slug ?? "",
+    bodyHtml: s.bodyHtml ?? "",
+    imageAlt: s.imageAlt ?? "",
+    metaTitle: s.metaTitle || undefined,
+    metaDescription: s.metaDescription || undefined,
+    ogImage: s.ogImage || undefined,
     image: safeImageUrl(s.image),
     location: s.location,
     publishedAt: s.publishedAt || s.createdAt,
@@ -25,37 +33,7 @@ export async function getAllSpecialReports(): Promise<SpecialReport[]> {
   }
 }
 
-export interface AdminSpecialReportRow {
-  id: string;
-  slug: string;
-  title: string;
-  status: string;
-  views: number;
-  location: string;
-  image: string;
-  dek: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export async function getAllSpecialReportsForAdmin(token?: string): Promise<AdminSpecialReportRow[]> {
-  try {
-    const data = await fetchApi<any>('/api/news/special-reports/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((r: any) => ({
-      ...r,
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-      location: r.location || "",
-      image: r.image || "",
-      dek: r.dek || "",
-    }));
-  } catch (e) {
-    return [];
-  }
-}
-
-export async function getSpecialReportBySlug(slug: string): Promise<SpecialReport | undefined> {
-  const row = await fetchPublishedBySlug<any>("/api/news/special-reports/", slug);
+export async function getSpecialReportBySlug(slug: string, previewToken?: string): Promise<SpecialReport | undefined> {
+  const row = await fetchStory<any>("SPECIAL_REPORT", "/api/news/special-reports/", slug, previewToken);
   return row && mapSpecialReport(row);
 }

@@ -7,6 +7,7 @@ class UserRole(models.TextChoices):
     ADMIN = "ADMIN", "Admin"
     EDITOR = "EDITOR", "Editor"
     REPORTER = "REPORTER", "Reporter"
+    VIEWER = "VIEWER", "Viewer"
     VIDEO_EDITOR = "VIDEO_EDITOR", "Video Editor"
     PODCAST_MANAGER = "PODCAST_MANAGER", "Podcast Manager"
     MODERATOR = "MODERATOR", "Moderator"

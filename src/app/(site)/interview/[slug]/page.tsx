@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Clock } from "lucide-react";
 import { getInterviewBySlug, getRelatedInterviews } from "@/lib/data/interviews";
 import { getStoryReporter } from "@/lib/data/reporters";
+import { PREVIEW_METADATA, PreviewBanner, PreviewExpired, type StoryPageProps } from "@/components/article/preview";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -14,30 +15,34 @@ import { CommentsSection } from "@/components/article/comments-section";
 import { InterviewCard } from "@/components/cards/interview-card";
 import { formatDateTime, formatViews, textLang } from "@/lib/utils";
 import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
-import { SITE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: StoryPageProps): Promise<Metadata> {
+  if ((await searchParams).preview) return PREVIEW_METADATA;
   const { slug } = await params;
   const interview = await getInterviewBySlug(slug);
   if (!interview) return {};
   return pageMetadata({
-    title: interview.guest ? `${interview.guest}: ${interview.topic}` : interview.topic,
-    description: interview.excerpt,
+    title: interview.metaTitle ?? (interview.guest ? `${interview.guest}: ${interview.topic}` : interview.topic),
+    description: interview.metaDescription ?? interview.excerpt,
     path: `/interview/${interview.slug}`,
     keywords: [interview.guest, "interview", interview.category, ...interview.tags],
-    image: interview.thumbnail,
+    image: interview.ogImage ?? interview.thumbnail,
     type: "article",
     publishedTime: interview.publishedAt,
     authors: interview.reporterName ? [interview.reporterName] : undefined,
   });
 }
 
-export default async function InterviewPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function InterviewPage({ params, searchParams }: StoryPageProps) {
   const { slug } = await params;
-  const interview = await getInterviewBySlug(slug);
-  if (!interview) notFound();
+  const { preview } = await searchParams;
+  const interview = await getInterviewBySlug(slug, preview);
+  if (!interview) {
+    if (preview) return <PreviewExpired />;
+    notFound();
+  }
 
   const [reporter, relatedFallback] = await Promise.all([
     getStoryReporter(interview.reporter),
@@ -46,6 +51,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
 
   return (
     <article className="bg-surface py-6 sm:py-10">
+      {preview && <PreviewBanner className="-mt-6 mb-6 sm:-mt-10" />}
       <div aria-hidden className="reading-progress" />
       <JsonLd
         data={articleSchema({
@@ -82,7 +88,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Badge variant="brand">The Top Interview</Badge>
-          <Badge variant="outline">{interview.category}</Badge>
+          {interview.category && <Badge variant="outline">{interview.category}</Badge>}
         </div>
 
         <h1 lang={textLang(interview.topic)} className="headline story-title mt-5">{interview.topic}</h1>
@@ -96,7 +102,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
               <p className="font-bold">{interview.guest}</p>
               <p className="text-sm text-muted">{interview.guestDesignation}</p>
               <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
-                <Clock size={11} /> {formatDateTime(interview.publishedAt)} &middot; {interview.duration}
+                <Clock size={11} /> {formatDateTime(interview.publishedAt)}{interview.duration && <> &middot; {interview.duration}</>}
               </p>
             </div>
           </div>
@@ -108,7 +114,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
       </Container>
 
       <Container className="mt-8 max-w-3xl">
-        <ArticleBody paragraphs={interview.body} />
+        <ArticleBody html={interview.bodyHtml} />
 
         <div className="mb-8 flex flex-wrap gap-2">
           {interview.tags.map((t) => (
@@ -132,7 +138,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ slug
           </div>
         </div>
 
-        <CommentsSection articleSlug={interview.slug} />
+        {!preview && <CommentsSection storyId={interview.id} />}
       </Container>
     </article>
   );

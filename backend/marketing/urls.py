@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from .views import AdvertisementViewSet
 
 router = DefaultRouter()
-router.register(r'ads', AdvertisementViewSet)
+router.register(r'ads', AdvertisementViewSet, basename='ads')
 
 urlpatterns = [
     path('', include(router.urls)),

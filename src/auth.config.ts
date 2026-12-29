@@ -1,9 +1,9 @@
 import type { NextAuthConfig } from "next-auth";
 
 /**
- * Edge-safe Auth.js config used by middleware. It must NOT import Prisma or
- * bcrypt (both require the Node runtime) — only the JWT session cookie is
- * read here. The Credentials provider (which does the real Prisma lookup)
+ * Edge-safe Auth.js config used by middleware. It must NOT import code
+ * that needs the Node runtime — only the JWT session cookie is
+ * read here. The Credentials provider (which signs in through the API)
  * is added on top of this config in src/auth.ts, which only runs in route
  * handlers and Server Components (Node runtime).
  */

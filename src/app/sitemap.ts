@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { CATEGORIES, SITE } from "@/lib/constants";
 import { fetchAllRows } from "@/lib/api/client";
+import { getAllEpisodes } from "@/lib/data/podcasts";
 import { getAllVideos } from "@/lib/data/videos";
 import { categorySlug } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     load<Row>("/api/news/articles/"),
     load<Row>("/api/news/ground-reports/"),
     load<Row>("/api/media/interviews/"),
-    load<Row>("/api/media/episodes/"),
+    getAllEpisodes(),
     getAllVideos(),
     load<Row>("/api/news/special-reports/"),
     load<StateRow>("/api/core/states/"),

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { MapPin, Clock, Mic2 } from "lucide-react";
 import { getGroundReportBySlug, getRelatedGroundReports } from "@/lib/data/groundReports";
 import { getStoryReporter } from "@/lib/data/reporters";
+import { PREVIEW_METADATA, PreviewBanner, PreviewExpired, type StoryPageProps } from "@/components/article/preview";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -17,30 +18,34 @@ import { CommentsSection } from "@/components/article/comments-section";
 import { GroundReportCard } from "@/components/cards/ground-report-card";
 import { formatDateTime, formatViews, textLang } from "@/lib/utils";
 import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
-import { SITE } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: StoryPageProps): Promise<Metadata> {
+  if ((await searchParams).preview) return PREVIEW_METADATA;
   const { slug } = await params;
   const report = await getGroundReportBySlug(slug);
   if (!report) return {};
   return pageMetadata({
-    title: report.headline,
-    description: report.excerpt,
+    title: report.metaTitle ?? report.headline,
+    description: report.metaDescription ?? report.excerpt,
     path: `/ground-report/${report.slug}`,
     keywords: ["ground report", report.location, ...report.tags],
-    image: report.image,
+    image: report.ogImage ?? report.image,
     type: "article",
     publishedTime: report.publishedAt,
     authors: report.reporterName ? [report.reporterName] : undefined,
   });
 }
 
-export default async function GroundReportPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function GroundReportPage({ params, searchParams }: StoryPageProps) {
   const { slug } = await params;
-  const report = await getGroundReportBySlug(slug);
-  if (!report) notFound();
+  const { preview } = await searchParams;
+  const report = await getGroundReportBySlug(slug, preview);
+  if (!report) {
+    if (preview) return <PreviewExpired />;
+    notFound();
+  }
 
   const [reporter, relatedFallback] = await Promise.all([
     getStoryReporter(report.reporter),
@@ -49,6 +54,7 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
 
   return (
     <article className="bg-surface py-6 sm:py-10">
+      {preview && <PreviewBanner className="-mt-6 mb-6 sm:-mt-10" />}
       <div aria-hidden className="reading-progress" />
       <JsonLd
         data={articleSchema({
@@ -85,7 +91,7 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Badge variant="brand">Ground Report</Badge>
-          <Badge variant="outline">{report.state}</Badge>
+          {report.state && <Badge variant="outline">{report.state}</Badge>}
         </div>
 
         <h1 lang={textLang(report.headline)} className="headline story-title mt-5">{report.headline}</h1>
@@ -105,9 +111,11 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
                 <span className="flex items-center gap-1">
                   <Clock size={11} /> {formatDateTime(report.publishedAt)}
                 </span>
-                <span className="flex items-center gap-1">
-                  <MapPin size={11} /> {report.location}
-                </span>
+                {report.location && (
+                  <span className="flex items-center gap-1">
+                    <MapPin size={11} /> {report.location}
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -118,7 +126,7 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
           <VideoEmbed src={report.videoUrl} title={report.headline} />
         ) : (
           <div className="relative my-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
-            <Image src={report.image} alt={report.headline} fill priority className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
+            <Image src={report.image} alt={report.imageAlt || report.headline} fill preload className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
           </div>
         )}
 
@@ -127,16 +135,20 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
       <Container className="max-w-3xl">
         <StoryFacts
           what={report.excerpt}
-          where={`${report.location}, ${report.state}`}
+          where={[report.location, report.state].filter(Boolean).join(", ")}
           when={formatDateTime(report.publishedAt)}
           who={reporter?.name ?? report.reporterName}
           whyItMatters="This ground report brings first-hand, on-location testimony from the community directly affected."
         />
 
-        <ArticleBody paragraphs={report.body} />
+        <ArticleBody html={report.bodyHtml} />
 
-        <p className="mb-2 text-sm font-bold text-accent">Location</p>
-        <MapEmbed query={report.mapQuery} />
+        {report.mapQuery && (
+          <>
+            <p className="mb-2 text-sm font-bold text-accent">Location</p>
+            <MapEmbed query={report.mapQuery} />
+          </>
+        )}
 
         <div className="mb-8 flex flex-wrap gap-2">
           {report.tags.map((t) => (
@@ -159,7 +171,7 @@ export default async function GroundReportPage({ params }: { params: Promise<{ s
           </div>
         </div>
 
-        <CommentsSection articleSlug={report.slug} />
+        {!preview && <CommentsSection storyId={report.id} />}
       </Container>
     </article>
   );

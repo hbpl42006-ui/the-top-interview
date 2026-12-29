@@ -1,17 +1,17 @@
-import { AdminTopbar } from "@/components/admin/admin-topbar";
-import { getAllEpisodesForAdmin, podcastCategories } from "@/lib/data/podcasts";
-import { PodcastsTable } from "./podcasts-table";
+import type { Metadata } from "next";
+import { AdminMain, AdminTopbar } from "@/components/admin/admin-topbar";
+import { EpisodeManager, type EpisodeRow } from "@/components/admin/resources";
+import { can } from "@/lib/admin/roles";
+import { cmsList, requireCapability } from "@/lib/admin/server";
 
-export default async function AdminPodcastsPage() {
-  const rows = await getAllEpisodesForAdmin();
-  const episodes = rows.map((e) => ({ ...e, createdAt: e.createdAt.toISOString() }));
+export const metadata: Metadata = { title: "Podcasts" };
 
+export default async function PodcastsPage() {
+  const { role } = await requireCapability("podcasts", "media.view");
   return (
     <>
       <AdminTopbar title="Podcasts" />
-      <div className="flex-1 p-4 sm:p-6">
-        <PodcastsTable episodes={episodes} categories={podcastCategories} />
-      </div>
+      <AdminMain><EpisodeManager rows={await cmsList<EpisodeRow>("episodes/")} canEdit={can(role, "podcasts")} /></AdminMain>
     </>
   );
 }

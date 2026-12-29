@@ -4,4 +4,4 @@ from .models import Advertisement
 class AdvertisementSerializer(serializers.ModelSerializer):
     class Meta:
         model = Advertisement
-        fields = '__all__'
+        fields = ('id', 'name', 'placement', 'creativeUrl', 'targetUrl', 'isActive', 'startDate', 'endDate', 'createdAt')

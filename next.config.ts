@@ -1,50 +1,24 @@
 import type { NextConfig } from "next";
 
-const proxiedApiRoutes = [
-  "ads",
-  "categories",
-  "comments",
-  "contact",
-  "ground-reports",
-  "interviews",
-  "locations",
-  "news",
-  "newsletter",
-  "podcasts",
-  "public-voice",
-  "reporters",
-  "search",
-  "special-reports",
-  "submissions",
-  "team-members",
-  "tips",
-  "upload",
-  "users",
-  "videos",
-];
-
-const isFrontendDeployment =
-  process.env.APP_DEPLOY_TARGET === "frontend";
+/** Old admin pages, so bookmarks keep working. */
+const movedAdminPages: Record<string, string> = {
+  news: "content?type=NEWS",
+  "ground-reports": "content?type=GROUND_REPORT",
+  interviews: "content?type=INTERVIEW",
+  "special-reports": "content?type=SPECIAL_REPORT",
+  categories: "taxonomy",
+  locations: "taxonomy",
+  comments: "inbox?tab=comments",
+  submissions: "inbox?tab=submissions",
+  contact: "inbox?tab=contact",
+  users: "settings/users",
+  "team-members": "settings/team",
+  advertisements: "settings/ads",
+};
 
 const nextConfig: NextConfig = {
-  async rewrites() {
-    // Vercel frontend proxies selected API routes to OCI.
-    // OCI backend must serve its own local API routes and must never
-    // proxy them back to api.thetopinterview.com.
-    if (!isFrontendDeployment) {
-      return [];
-    }
-
-    return proxiedApiRoutes.flatMap((route) => [
-      {
-        source: `/api/${route}`,
-        destination: `https://api.thetopinterview.com/api/${route}`,
-      },
-      {
-        source: `/api/${route}/:path*`,
-        destination: `https://api.thetopinterview.com/api/${route}/:path*`,
-      },
-    ]);
+  async redirects() {
+    return Object.entries(movedAdminPages).map(([from, to]) => ({ source: `/admin/${from}`, destination: `/admin/${to}`, permanent: false }));
   },
 
   images: {

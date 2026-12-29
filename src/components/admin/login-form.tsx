@@ -11,23 +11,25 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">Email</label>
+        <label htmlFor="login-email" className="mb-1.5 block text-[15px] font-semibold">Email</label>
         <input
+          id="login-email"
           name="email"
           type="email"
           required
           autoComplete="email"
-          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-base outline-none focus:border-accent"
         />
       </div>
       <div>
-        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-muted">Password</label>
+        <label htmlFor="login-password" className="mb-1.5 block text-[15px] font-semibold">Password</label>
         <input
+          id="login-password"
           name="password"
           type="password"
           required
           autoComplete="current-password"
-          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-brand"
+          className="w-full rounded-sm border border-border bg-background px-3 py-2.5 text-base outline-none focus:border-accent"
         />
       </div>
       {error && (
@@ -38,9 +40,9 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-sm bg-brand py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-brand-dark disabled:opacity-60"
+        className="w-full rounded-sm bg-brand py-2.5 text-base font-semibold text-white transition hover:bg-brand-dark disabled:opacity-60"
       >
-        {pending ? "Signing in..." : "Sign In"}
+        {pending ? "Signing in..." : "Sign in"}
       </button>
     </form>
   );

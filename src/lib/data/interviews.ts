@@ -1,85 +1,44 @@
-import { fetchApi, fetchPublishedBySlug, publishedRows } from "@/lib/api/client";
-import { getGuestRefs, getReporterRefs, resolveRef, type GuestRef, type ReporterRef } from "@/lib/data/refs";
+import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { Interview } from "@/lib/types";
 import { safeImageUrl } from "@/lib/media-url";
 
-function mapInterview(i: any, guests: Map<string, GuestRef>, reporters: Map<string, ReporterRef>): Interview {
-  const guest = resolveRef<GuestRef>(i.guest, guests);
-  const reporter = resolveRef<ReporterRef>(i.reporter, reporters);
+function mapInterview(i: any): Interview {
   return {
     id: i.id,
     slug: i.slug,
-    guest: guest?.name || "",
-    guestDesignation: guest?.designation || "",
-    guestPhoto: safeImageUrl(guest?.photo),
+    guest: i.guestDetail?.name || "",
+    guestDesignation: i.guestDetail?.designation || "",
+    guestPhoto: safeImageUrl(i.guestDetail?.photo),
     category: i.category,
     topic: i.topic,
     thumbnail: safeImageUrl(i.thumbnail),
     videoUrl: i.videoUrl ?? undefined,
     duration: i.duration,
     excerpt: i.excerpt,
-    body: (i.body || "").split(/\n{2,}/).filter(Boolean),
+    bodyHtml: i.bodyHtml ?? "",
+    imageAlt: i.imageAlt ?? "",
+    metaTitle: i.metaTitle || undefined,
+    metaDescription: i.metaDescription || undefined,
+    ogImage: i.ogImage || undefined,
     publishedAt: i.publishedAt || i.createdAt,
-    reporter: reporter?.slug || "",
-    reporterName: reporter?.name || "",
+    reporter: i.reporterDetail?.slug || "",
+    reporterName: i.reporterDetail?.name || "",
     views: i.views,
     tags: (i.tags || []).map((t: any) => t.name),
   };
 }
 
-async function mapInterviews(rows: any[]): Promise<Interview[]> {
-  const [guests, reporters] = await Promise.all([getGuestRefs(), getReporterRefs()]);
-  return rows.map((row) => mapInterview(row, guests, reporters));
-}
-
 export async function getAllInterviews(): Promise<Interview[]> {
   try {
-    return await mapInterviews(publishedRows<any>(await fetchApi<any>('/api/media/interviews/')));
+    return publishedRows<any>(await fetchApi<any>('/api/media/interviews/')).map(mapInterview);
   } catch (e) {
     return [];
   }
 }
 
-export interface AdminInterviewRow {
-  id: string;
-  slug: string;
-  topic: string;
-  status: string;
-  views: number;
-  category: string;
-  guest: { name: string };
-  reporter: { name: string };
-  createdAt: Date;
-  updatedAt: Date;
-  excerpt: string;
-  body: string;
-  thumbnail: string;
-  reporterId: string;
-}
-
-export async function getAllInterviewsForAdmin(token?: string): Promise<AdminInterviewRow[]> {
-  try {
-    const data = await fetchApi<any>('/api/media/interviews/', { token });
-    const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((r: any) => ({
-      ...r,
-      guest: r.guest || { name: "" },
-      reporter: r.reporter || { name: "" },
-      createdAt: new Date(r.createdAt),
-      updatedAt: new Date(r.updatedAt),
-      excerpt: r.excerpt || "",
-      body: r.body || "",
-      thumbnail: r.thumbnail || "",
-      reporterId: r.reporter_id || "",
-    }));
-  } catch (e) {
-    return [];
-  }
-}
-
-export async function getInterviewBySlug(slug: string): Promise<Interview | undefined> {
-  const row = await fetchPublishedBySlug<any>("/api/media/interviews/", slug);
-  return row && (await mapInterviews([row]))[0];
+export async function getInterviewBySlug(slug: string, previewToken?: string): Promise<Interview | undefined> {
+  const row = await fetchStory<any>("INTERVIEW", "/api/media/interviews/", slug, previewToken);
+  return row && mapInterview(row);
 }
 
 // The API does not support filtering interviews, so these filter here.

@@ -21,14 +21,13 @@ export function FloatingTipButton() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={dict.floatingTip.button}
         className={cn(
-          "fixed right-4 z-40 flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-brand text-base font-semibold text-white shadow-lg shadow-ink/25 transition-colors hover:bg-brand-dark sm:px-5 lg:right-6",
+          "fixed right-4 z-40 flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-4 text-base font-semibold text-white shadow-lg shadow-ink/25 transition-colors hover:bg-brand-dark sm:px-5 lg:right-6",
           currentEpisode ? "bottom-[9.25rem] lg:bottom-24" : "bottom-20 lg:bottom-6"
         )}
       >
-        <Megaphone size={18} />
-        <span className="hidden sm:inline">{dict.floatingTip.button}</span>
+        <Megaphone size={18} aria-hidden />
+        {dict.floatingTip.button}
       </button>
 
       {open && (

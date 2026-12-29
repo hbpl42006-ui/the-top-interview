@@ -188,7 +188,9 @@ class Comment(models.Model):
     message = models.TextField()
     status = models.CharField(max_length=50, choices=CommentStatus.choices, default=CommentStatus.PENDING)
     
-    article = models.ForeignKey(NewsArticle, on_delete=models.CASCADE, db_column='articleId', related_name='comments')
+    content = models.ForeignKey('cms.Content', on_delete=models.CASCADE, null=True, blank=True, db_column='contentId', related_name='comments')
+    # Link to the old article table, kept only so the content migration can be undone.
+    article = models.ForeignKey(NewsArticle, on_delete=models.SET_NULL, null=True, blank=True, db_column='articleId', related_name='comments')
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, db_column='userId', related_name='comments')
     name = models.CharField(max_length=255)
     
@@ -198,6 +200,7 @@ class Comment(models.Model):
         db_table = 'Comment'
         indexes = [
             models.Index(fields=['article', 'status']),
+            models.Index(fields=['content', 'status'], name='comment_content_idx'),
         ]
 
     def __str__(self):

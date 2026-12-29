@@ -2,90 +2,50 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Newspaper,
-  MapPinned,
-  Mic,
-  Podcast,
-  Video,
-  BookOpen,
-  FolderTree,
-  Map,
-  UserSquare2,
-  Users,
-  Contact2,
-  MessageSquare,
-  Inbox,
-  Mail as MailIcon,
-  Megaphone,
-  Mail,
-  ExternalLink,
-} from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import type { UserRole } from "@/types/domain";
 import { Logo } from "@/components/layout/logo";
+import { isActive, navFor } from "@/components/admin/nav-items";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "News", href: "/admin/news", icon: Newspaper },
-  { label: "Ground Reports", href: "/admin/ground-reports", icon: MapPinned },
-  { label: "Interviews", href: "/admin/interviews", icon: Mic },
-  { label: "Podcasts", href: "/admin/podcasts", icon: Podcast },
-  { label: "Videos", href: "/admin/videos", icon: Video },
-  { label: "Special Reports", href: "/admin/special-reports", icon: BookOpen },
-  { label: "Categories", href: "/admin/categories", icon: FolderTree },
-  { label: "Locations", href: "/admin/locations", icon: Map },
-  { label: "Reporters", href: "/admin/reporters", icon: UserSquare2 },
-  { label: "Team Members", href: "/admin/team-members", icon: Contact2 },
-  { label: "Users", href: "/admin/users", icon: Users, roles: ["SUPER_ADMIN"] as UserRole[] },
-  { label: "Comments", href: "/admin/comments", icon: MessageSquare },
-  { label: "Submissions", href: "/admin/submissions", icon: Inbox },
-  { label: "Contact", href: "/admin/contact", icon: MailIcon },
-  { label: "Advertisements", href: "/admin/advertisements", icon: Megaphone },
-  { label: "Newsletter", href: "/admin/newsletter", icon: Mail },
-];
-
-export function AdminSidebar({
-  className = "hidden w-64 shrink-0 border-r border-border bg-surface lg:block",
-  role,
-}: {
-  className?: string;
-  role?: UserRole;
-}) {
+/** The menu itself, shared by the desktop sidebar and the phone's "More" sheet. */
+export function AdminNavLinks({ role, onNavigate }: { role?: UserRole; onNavigate?: () => void }) {
   const pathname = usePathname();
-  const items = NAV.filter((item) => !item.roles || (role && item.roles.includes(role)));
-
   return (
-    <aside className={className}>
-      <div className="border-b border-border px-5 py-4">
+    <nav aria-label="Admin" className="flex flex-col gap-0.5">
+      {navFor(role).map((item) => {
+        const active = isActive(pathname, item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "relative flex min-h-11 items-center gap-3 rounded-sm px-3 text-base font-medium leading-tight transition",
+              active ? "bg-surface-muted text-foreground before:absolute before:inset-y-2 before:left-0 before:w-1 before:bg-marigold" : "text-muted hover:bg-surface-muted hover:text-foreground"
+            )}
+          >
+            <item.icon size={19} aria-hidden className={cn("shrink-0", active && "text-marigold")} />
+            {item.label}
+          </Link>
+        );
+      })}
+      <a href="/" target="_blank" className="mt-3 flex min-h-11 items-center gap-3 border-t border-border px-3 pt-3 text-base font-medium text-muted transition hover:text-foreground">
+        <ExternalLink size={19} aria-hidden /> View website
+      </a>
+    </nav>
+  );
+}
+
+export function AdminSidebar({ role }: { role?: UserRole }) {
+  return (
+    <aside className="dark sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto bg-ink text-foreground lg:flex">
+      <Link href="/admin" className="px-4 py-5">
         <Logo />
-      </div>
-      <nav className="flex flex-col gap-0.5 p-3">
-        {items.map((item) => {
-          const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition",
-                active ? "bg-brand text-white" : "text-foreground/80 hover:bg-surface-muted"
-              )}
-            >
-              <item.icon size={16} />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="border-t border-border p-3">
-        <Link
-          href="/"
-          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted transition hover:bg-surface-muted"
-        >
-          <ExternalLink size={16} /> View Site
-        </Link>
+      </Link>
+      <div className="px-3 pb-4">
+        <AdminNavLinks role={role} />
       </div>
     </aside>
   );

@@ -84,6 +84,10 @@ class AnalyticsEvent(models.Model):
     path = models.CharField(max_length=1024)
     device = models.CharField(max_length=255, null=True, blank=True)
     location = models.CharField(max_length=255, null=True, blank=True)
+    referrer = models.CharField(max_length=255, blank=True, default='')
+    country = models.CharField(max_length=2, blank=True, default='')
+    # Changes every day; never an IP address. See core.views.TrackView.
+    visitorHash = models.CharField(max_length=32, blank=True, default='')
     occurredAt = models.DateTimeField(auto_now_add=True)
 
     class Meta:
