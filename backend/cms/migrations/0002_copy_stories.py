@@ -2,22 +2,31 @@
 Copies every story from the four old tables into Content, keeping ids, slugs,
 dates and view counts. The old tables are not changed, so going back is safe.
 """
+from datetime import timezone as dt_timezone
+
 from django.db import migrations
 from django.utils import timezone
 
 from cms.text import make_slug, read_minutes, text_to_html
 
 
+def ensure_aware(value):
+    """Prisma stores timestamps without a time zone (UTC); make them aware for Django."""
+    if value is not None and timezone.is_naive(value):
+        return timezone.make_aware(value, dt_timezone.utc)
+    return value
+
+
 def copied_status(row, now):
     """Old status and date -> (status, publishedAt), without changing what readers can see today."""
     if row.status == 'PUBLISHED':
-        date = row.publishedAt or row.createdAt
+        date = ensure_aware(row.publishedAt or row.createdAt)
         # The old site ignored the date, so a future one was already public. Keep it public.
         return 'PUBLISHED', min(date, now)
-    if row.status == 'SCHEDULED' and row.publishedAt and row.publishedAt > now:
-        return 'PUBLISHED', row.publishedAt  # shown as "Scheduled"
+    if row.status == 'SCHEDULED' and row.publishedAt and ensure_aware(row.publishedAt) > now:
+        return 'PUBLISHED', ensure_aware(row.publishedAt)  # shown as "Scheduled"
     if row.status == 'UNPUBLISHED':
-        return 'ARCHIVED', row.publishedAt
+        return 'ARCHIVED', ensure_aware(row.publishedAt)
     # Drafts, and scheduled stories whose time passed without them ever going live.
     return 'DRAFT', None
 
@@ -55,7 +64,8 @@ def copy_stories(apps, schema_editor):
         fields.setdefault('readMinutes', read_minutes(body))
         stories.append(Content(
             id=row.id, slug=row.slug, type=story_type, status=status, publishedAt=published_at, body=body, views=row.views,
-            createdAt=row.createdAt, updatedAt=getattr(row, 'updatedAt', None) or row.publishedAt or row.createdAt, **fields,
+            createdAt=ensure_aware(row.createdAt),
+            updatedAt=ensure_aware(getattr(row, 'updatedAt', None) or row.publishedAt or row.createdAt), **fields,
         ))
         if city_id:
             places.append(ContentLocation(content_id=row.id, city_id=city_id))
