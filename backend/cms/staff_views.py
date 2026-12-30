@@ -6,7 +6,7 @@ from django.core import signing
 from django.core.exceptions import ValidationError as PasswordError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse, HttpResponse
 from django.urls import reverse
 from django.utils import timezone
@@ -61,22 +61,28 @@ class StaffDashboardView(APIView):
         if sees_all or perms.has_cap(user, perms.CONTENT_WRITE):
             everything = Content.objects.filter(deletedAt__isnull=True)
             own = everything.owned_by(user)
+            is_own = Q(createdBy=user) | Q(reporter__user=user)
+            in_scope = Q() if sees_all else is_own
             stories = everything if sees_all else own
             today = timezone.localtime(now, services.NEWSROOM_ZONE).replace(hour=0, minute=0, second=0, microsecond=0)
             monday = today - timedelta(days=today.weekday())
             waiting = Q(status=StoryStatus.IN_REVIEW) | (Q(status=StoryStatus.DRAFT) & ~Q(reviewNote=''))
-            data['tiles'] = {
-                'drafts': own.filter(status=StoryStatus.DRAFT).count(),
-                'inReview': stories.filter(status=StoryStatus.IN_REVIEW).count(),
-                'scheduledToday': stories.scheduled().filter(publishedAt__lt=today + timedelta(days=1)).count(),
-                'publishedThisWeek': stories.live().filter(publishedAt__gte=monday).count(),
-                'weekStart': monday.date(),
-            }
+            unfinished = Q(status__in=[StoryStatus.DRAFT, StoryStatus.IN_REVIEW])
+            published = in_scope & Q(status=StoryStatus.PUBLISHED)
+            # Every query is a round trip to the database, so all the numbers come from one.
+            counts = everything.aggregate(
+                drafts=Count('pk', filter=is_own & Q(status=StoryStatus.DRAFT)),
+                inReview=Count('pk', filter=in_scope & Q(status=StoryStatus.IN_REVIEW)),
+                scheduledToday=Count('pk', filter=published & Q(publishedAt__gt=now, publishedAt__lt=today + timedelta(days=1))),
+                publishedThisWeek=Count('pk', filter=published & Q(publishedAt__lte=now, publishedAt__gte=monday)),
+                queue=Count('pk', filter=waiting if sees_all else is_own & unfinished),
+            )
+            queue_count = counts.pop('queue')
+            data['tiles'] = {**counts, 'weekStart': monday.date()}
             # Editors see what is waiting for them, oldest first. Reporters see their own unfinished work.
-            queue = stories.filter(waiting).order_by('updatedAt') if sees_all else own.filter(
-                status__in=[StoryStatus.DRAFT, StoryStatus.IN_REVIEW]).order_by('-updatedAt')
+            queue = stories.filter(waiting).order_by('updatedAt') if sees_all else own.filter(unfinished).order_by('-updatedAt')
             rows = queue.select_related('category', 'reporter', 'createdBy').prefetch_related('locationLinks__city').defer('body')[:6]
-            data['queue'] = {'count': queue.count(), 'items': [
+            data['queue'] = {'count': queue_count, 'items': [
                 {
                     'id': row.pk, 'type': row.type, 'title': row.title or row.titleHi, 'displayStatus': row.display_status, 'updatedAt': row.updatedAt,
                     'reporter': row.reporter.name if row.reporter else row.createdBy.name if row.createdBy else '',

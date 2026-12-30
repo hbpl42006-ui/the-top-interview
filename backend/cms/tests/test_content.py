@@ -1,7 +1,8 @@
 from datetime import timedelta
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import SimpleTestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from cms.models import AuditLog, Content
@@ -156,6 +157,16 @@ class DashboardTests(CmsTestCase):
         counts = {key: value['count'] for key, value in data['content'].items()}
         self.assertEqual(counts, {'inReview': 1, 'drafts': 2, 'scheduledToday': 1, 'needsImage': 1})
         self.assertEqual(data['analytics'], {'connected': False})
+        titles = {key: sorted(row['slug'] for row in value['items']) for key, value in data['content'].items()}
+        self.assertEqual(titles, {'inReview': ['r1'], 'drafts': ['d1', 'd2'], 'scheduledToday': ['s1'], 'needsImage': ['d1']})
+
+    def test_a_visit_needs_few_queries(self):
+        for number in range(6):
+            self.make(f'd{number}', image='')
+        client = self.as_role('SUPER_ADMIN')
+        with CaptureQueriesContext(connection) as queries:
+            client.get('/api/cms/dashboard/')
+        self.assertLessEqual(len(queries), 13)
 
     def test_pageviews_are_counted_without_personal_data(self):
         from core.models import AnalyticsEvent

@@ -5,7 +5,7 @@ import cloudinary
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Count, Max, ProtectedError, Q
+from django.db.models import Count, Max, ProtectedError, Q, prefetch_related_objects
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from rest_framework import mixins, status, viewsets
@@ -535,21 +535,24 @@ class DashboardView(APIView):
         data = {}
         sees_all = perms.has_cap(user, perms.CONTENT_VIEW)
         if sees_all or perms.has_cap(user, perms.CONTENT_WRITE):
-            stories = Content.objects.filter(deletedAt__isnull=True).select_related('category', 'reporter').prefetch_related('locationLinks__city').defer('body')
+            stories = Content.objects.filter(deletedAt__isnull=True).select_related('category', 'reporter').defer('body')
             if not sees_all:
                 stories = stories.owned_by(user)
             # The browser sends the start of its day, so "today" means the editor's today.
             start = parse_datetime(request.query_params.get('dayStart', '')) or now.replace(hour=0, minute=0, second=0, microsecond=0)
-            no_image = stories.filter(Q(image='') | Q(image__contains='picsum.photos')).exclude(status=StoryStatus.ARCHIVED)
             groups = {
-                'inReview': stories.filter(status=StoryStatus.IN_REVIEW).order_by('updatedAt'),
-                'drafts': stories.filter(status=StoryStatus.DRAFT).order_by('-updatedAt'),
-                'scheduledToday': stories.filter(status=StoryStatus.PUBLISHED, publishedAt__gt=now, publishedAt__gte=start, publishedAt__lt=start + timedelta(days=1)).order_by('publishedAt'),
-                'needsImage': no_image.order_by('-updatedAt'),
+                'inReview': (Q(status=StoryStatus.IN_REVIEW), 'updatedAt'),
+                'drafts': (Q(status=StoryStatus.DRAFT), '-updatedAt'),
+                'scheduledToday': (Q(status=StoryStatus.PUBLISHED, publishedAt__gt=now, publishedAt__gte=start, publishedAt__lt=start + timedelta(days=1)), 'publishedAt'),
+                'needsImage': ((Q(image='') | Q(image__contains='picsum.photos')) & ~Q(status=StoryStatus.ARCHIVED), '-updatedAt'),
             }
+            # Every query is a round trip to the database, so count all groups at once and skip the empty ones.
+            counts = stories.aggregate(**{key: Count('pk', filter=rule) for key, (rule, _) in groups.items()})
+            items = {key: list(stories.filter(rule).order_by(order)[:5]) if counts[key] else [] for key, (rule, order) in groups.items()}
+            prefetch_related_objects([story for rows in items.values() for story in rows], 'locationLinks__city')
             data['content'] = {
-                key: {'count': rows.count(), 'items': s.ContentListSerializer(rows[:5], many=True, context={'request': request}).data}
-                for key, rows in groups.items()
+                key: {'count': counts[key], 'items': s.ContentListSerializer(rows, many=True, context={'request': request}).data}
+                for key, rows in items.items()
             }
             activity = AuditLog.objects.exclude(action='signed in')
             if not perms.has_cap(user, perms.CONTENT_PUBLISH):

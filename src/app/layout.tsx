@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anek_Devanagari, Anek_Latin, Newsreader, Noto_Serif_Devanagari } from "next/font/google";
+import { Suspense } from "react";
 import "./globals.css";
 
 import { SITE } from "@/lib/constants";
@@ -8,6 +9,7 @@ import { DEFAULT_OG_IMAGE, JsonLd, organizationSchema } from "@/lib/seo";
 
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { LanguageProvider } from "@/components/providers/language-provider";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { PodcastPlayerProvider } from "@/components/podcast/podcast-player-context";
 
 const newsreader = Newsreader({
@@ -104,6 +106,9 @@ export default async function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <JsonLd data={organizationSchema()} />
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
 
         <ThemeProvider
           defaultTheme="system"
