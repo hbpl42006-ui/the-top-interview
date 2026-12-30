@@ -11,7 +11,7 @@ function mapVideo(v: any): Video {
     thumbnail: safeImageUrl(v.thumbnail),
     youtubeId: v.youtubeId,
     duration: v.duration,
-    views: v.views,
+    views: 0, // our database never counted plays; only YouTube numbers are real
     publishedAt: v.publishedAt || v.createdAt,
   };
 }

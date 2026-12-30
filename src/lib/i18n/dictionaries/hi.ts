@@ -28,7 +28,6 @@ export const hi: Dictionary = {
     placeholder: "न्यूज़, रिपोर्टर, लोकेशन, इंटरव्यू, पॉडकास्ट खोजें...",
     closeSearch: "खोज बंद करें",
     recentSearches: "हाल की खोजें",
-    popularSearches: "लोकप्रिय खोजें",
     noResultsPrefix: "इसके लिए कोई परिणाम नहीं मिला —",
     noResultsSuffix: "कोई दूसरा शब्द आज़माएँ।",
   },
@@ -58,7 +57,6 @@ export const hi: Dictionary = {
     videos: "वीडियो",
     podcasts: "पॉडकास्ट",
     specialReports: "स्पेशल रिपोर्ट्स",
-    trending: "ट्रेंडिंग",
     aboutUs: "हमारे बारे में",
     ourTeam: "हमारी टीम",
     contact: "संपर्क करें",
@@ -84,6 +82,7 @@ export const hi: Dictionary = {
     moreTopStories: "और बड़ी खबरें",
     groundReportTag: "🔴 ग्राउंड रिपोर्ट",
     allFilter: "सभी",
+    nothingYet: "यहाँ अभी कोई स्टोरी नहीं है। कृपया बाद में फिर देखें।",
   },
   listingPages: {
     news: {
@@ -101,11 +100,9 @@ export const hi: Dictionary = {
       noResults: "इस श्रेणी में अभी तक कोई इंटरव्यू नहीं मिला।",
     },
     search: { heading: "खोजें" },
-    trending: { views: "व्यूज़" },
     specialReports: {
       heading: "स्पेशल रिपोर्ट्स",
       intro: "दस्तावेज़ों, डेटा और महीनों की ग्राउंड रिपोर्टिंग पर आधारित जनसमस्याओं की गहन पड़ताल।",
-      views: "व्यूज़",
     },
     podcasts: {
       eyebrow: "बातचीत · मनोरंजक अंदाज़",
@@ -141,7 +138,6 @@ export const hi: Dictionary = {
     },
     location: { eyebrow: "रिपोर्टिंग का दायरा", title: "लोकेशन के हिसाब से खबरें", viewMap: "मैप देखें", storiesReported: "खबरें प्रकाशित" },
     specialReportSection: { eyebrow: "इन्वेस्टिगेटिव · विस्तृत रिपोर्ट", title: "स्पेशल रिपोर्ट" },
-    trending: { eyebrow: "अभी सबसे ज़्यादा चर्चा में", title: "ट्रेंडिंग", views: "व्यूज़" },
     followSection: { eyebrow: "जुड़े रहें", title: "द टॉप इंटरव्यू को फॉलो करें" },
     publicVoiceSection: {
       eyebrow: "पब्लिक वॉइस",

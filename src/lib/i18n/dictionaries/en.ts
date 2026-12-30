@@ -28,7 +28,6 @@ export const en: Dictionary = {
     placeholder: "Search news, reporters, locations, interviews, podcasts...",
     closeSearch: "Close search",
     recentSearches: "Recent Searches",
-    popularSearches: "Popular Searches",
     noResultsPrefix: "No results for",
     noResultsSuffix: "Try a different keyword.",
   },
@@ -58,7 +57,6 @@ export const en: Dictionary = {
     videos: "Videos",
     podcasts: "Podcasts",
     specialReports: "Special Reports",
-    trending: "Trending",
     aboutUs: "About Us",
     ourTeam: "Our Team",
     contact: "Contact",
@@ -84,6 +82,7 @@ export const en: Dictionary = {
     moreTopStories: "More Top Stories",
     groundReportTag: "🔴 Ground Report",
     allFilter: "All",
+    nothingYet: "No stories here yet. Please check back soon.",
   },
   listingPages: {
     news: {
@@ -101,11 +100,9 @@ export const en: Dictionary = {
       noResults: "No interviews in this category yet.",
     },
     search: { heading: "Search" },
-    trending: { views: "views" },
     specialReports: {
       heading: "Special Reports",
       intro: "Deep investigations into public issues, backed by documents, data and months of on-ground reporting.",
-      views: "views",
     },
     podcasts: {
       eyebrow: "Conversational · Entertainment-Friendly",
@@ -141,7 +138,6 @@ export const en: Dictionary = {
     },
     location: { eyebrow: "Reporting Footprint", title: "News By Location", viewMap: "View Map", storiesReported: "Stories Reported" },
     specialReportSection: { eyebrow: "Investigative · Long-Form", title: "Special Report" },
-    trending: { eyebrow: "Right Now", title: "Trending Now", views: "views" },
     followSection: { eyebrow: "Stay Connected", title: "Follow The Top Interview" },
     publicVoiceSection: {
       eyebrow: "Public Voice",

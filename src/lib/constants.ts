@@ -91,7 +91,7 @@ export const SOCIAL_LINKS = [
   { label: "Facebook", href: "https://www.facebook.com/profile.php?id=61563485900732", icon: "facebook" },
   { label: "Facebook Podcast India", href: "https://www.facebook.com/profile.php?id=61578201522086", icon: "facebook" },
   { label: "X / Twitter", href: "https://x.com/thetopinterview", icon: "twitter" },
-  { label: "WhatsApp Channel", href: "https://whatsapp.com/channel/thetopinterview", icon: "whatsapp" },
+  // The WhatsApp channel goes back here once we have its real invite link (https://whatsapp.com/channel/<code>).
   { label: "Telegram", href: "https://t.me/thetopinterview", icon: "telegram" },
 ];
 
@@ -111,15 +111,6 @@ export const TIP_CATEGORIES = [
   "Public Problem",
   "Other",
 ] as const;
-
-export const POPULAR_SEARCHES = [
-  "Lucknow drainage",
-  "Patna flyover",
-  "Sugarcane payment",
-  "Jaipur water tanker",
-  "NEET coaching hostel",
-  "Delhi Metro Phase 4",
-];
 
 export const CONTACT_DEPARTMENTS = [
   "General Enquiry",

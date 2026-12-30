@@ -4,7 +4,7 @@ import { Container } from "@/components/ui/container";
 import { NewsCard } from "@/components/cards/news-card";
 import { getHeroNews } from "@/lib/data/news";
 import { getStoryReporter } from "@/lib/data/reporters";
-import { formatDateTime, textLang } from "@/lib/utils";
+import { cn, formatDateTime, textLang } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function HeroSection() {
@@ -20,7 +20,7 @@ export async function HeroSection() {
           <Link
             href={`/news/${lead.slug}`}
             prefetch={false}
-            className="group animate-rise block lg:col-span-8 lg:border-r lg:border-border lg:pr-10"
+            className={cn("group animate-rise block", secondary.length > 0 ? "lg:col-span-8 lg:border-r lg:border-border lg:pr-10" : "lg:col-span-12")}
           >
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
               <span className="slant bg-brand px-4 py-0.5 font-semibold text-white">{lead.category}</span>
@@ -36,7 +36,7 @@ export async function HeroSection() {
                 fill
                 preload
                 className="object-cover transition-transform duration-1000 group-hover:scale-[1.02]"
-                sizes="(max-width: 1024px) 100vw, 800px"
+                sizes={`(max-width: 1024px) 100vw, ${secondary.length > 0 ? 800 : 1216}px`}
               />
             </div>
             <div className="mt-5 grid gap-x-10 gap-y-3 sm:grid-cols-[1fr_auto]">

@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/container";
 import { NewsCard } from "@/components/cards/news-card";
 import { Pagination } from "@/components/ui/pagination";
 import { getPaginatedNews } from "@/lib/data/news";
+import { getAllCategories } from "@/lib/data/categories";
 import { CATEGORIES } from "@/lib/constants";
 import { categorySlug, cn } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
@@ -34,7 +35,8 @@ export default async function NewsPage({
 }) {
   const { category, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
-  const { items, totalPages } = await getPaginatedNews({ page: currentPage, category });
+  const [{ items, totalPages }, categories] = await Promise.all([getPaginatedNews({ page: currentPage, category }), getAllCategories()]);
+  const used = new Set(categories.filter((c) => c.storyCount > 0).map((c) => c.name));
   const dict = getDictionary(await getLocale());
   const d = dict.listingPages.news;
 
@@ -44,7 +46,7 @@ export default async function NewsPage({
         <h1 className="headline page-title">{d.heading}</h1>
         <p className="mt-2 max-w-2xl text-muted">{d.intro}</p>
 
-        <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-6">
+        <div className={cn("mt-6 flex flex-wrap gap-2 border-b border-border pb-6", used.size === 0 && "hidden")}>
           <Link
             href="/news"
             className={cn(
@@ -54,7 +56,7 @@ export default async function NewsPage({
           >
             {dict.common.allFilter}
           </Link>
-          {CATEGORIES.map((c) => (
+          {CATEGORIES.filter((c) => c === category || used.has(c)).map((c) => (
             <Link
               key={c}
               href={{ pathname: "/news", query: { category: c } }}
@@ -70,8 +72,8 @@ export default async function NewsPage({
 
         {items.length === 0 ? (
           <div className="py-16 text-center text-muted">
-            <p className="text-lg font-semibold">{d.noResults}</p>
-            <p className="mt-1 text-sm">{d.noResultsHint}</p>
+            <p className="text-lg font-semibold">{category ? d.noResults : dict.common.nothingYet}</p>
+            {category && used.size > 0 && <p className="mt-1 text-sm">{d.noResultsHint}</p>}
           </div>
         ) : (
           <>

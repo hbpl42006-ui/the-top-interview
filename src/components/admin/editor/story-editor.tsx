@@ -310,7 +310,7 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
                 <Field label="Tags" htmlFor="story-tags"><TagInput id="story-tags" value={form.tagNames} onChange={(tagNames) => update({ tagNames })} /></Field>
                 {canPublish && type === "NEWS" && (
                   <div className="border-t border-border pt-2">
-                    <Toggle label="Breaking news" hint="Shows in the moving strip at the top" checked={form.isBreaking} onChange={(isBreaking) => update({ isBreaking })} />
+                    <Toggle label="Breaking news" hint="Shows in the moving strip at the top for 24 hours after publishing" checked={form.isBreaking} onChange={(isBreaking) => update({ isBreaking })} />
                     <Toggle label="Lead story" hint="Shows large on the home page" checked={form.isFeatured} onChange={(isFeatured) => update({ isFeatured })} />
                   </div>
                 )}

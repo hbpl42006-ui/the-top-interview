@@ -4,7 +4,7 @@ import Image from "@/components/ui/safe-image";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { getAllSpecialReports } from "@/lib/data/specialReports";
-import { formatDate, formatViews } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export const metadata: Metadata = pageMetadata({
@@ -27,6 +27,7 @@ export default async function SpecialReportsPage() {
         <h1 className="headline page-title">{d.heading}</h1>
         <p className="mt-2 max-w-2xl text-white/70">{d.intro}</p>
 
+        {specialReports.length === 0 && <p className="mt-8 py-16 text-center text-lg font-semibold text-white/70">{dict.common.nothingYet}</p>}
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
           {specialReports.map((r) => (
             <Link key={r.slug} href={`/special-report/${r.slug}`} className="group">
@@ -38,7 +39,7 @@ export default async function SpecialReportsPage() {
                   <h2 className="headline text-2xl">{r.title}</h2>
                   <p className="mt-2 hidden text-sm text-white/80 sm:block">{r.dek}</p>
                   <p className="mt-3 text-sm text-white/60">
-                    {formatDate(r.publishedAt)} &middot; {formatViews(r.views)} {d.views}
+                    {formatDate(r.publishedAt)}
                   </p>
                 </div>
               </div>

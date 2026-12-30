@@ -14,6 +14,14 @@ const CONTENT_LABELS: Record<string, NewsArticle["contentLabel"]> = {
   SPONSORED: "Sponsored",
 };
 
+const BREAKING_MS = 24 * 60 * 60 * 1000;
+
+/** "Breaking" ends by itself 24 hours after publishing, even if the editor's switch stays on. */
+function isBreakingNow(a: any): boolean {
+  const age = Date.now() - new Date(a.publishedAt).getTime();
+  return Boolean(a.isBreaking && a.publishedAt) && age >= 0 && age < BREAKING_MS;
+}
+
 function mapArticle(a: any): NewsArticle {
   const type: ContentType = a.category?.name === "Ground Reports" ? "ground-report" : "news";
 
@@ -42,11 +50,10 @@ function mapArticle(a: any): NewsArticle {
     publishedAt: a.publishedAt || a.createdAt,
     updatedAt: a.updatedAt,
     tags: (a.tags || []).map((t: any) => t.name),
-    isBreaking: a.isBreaking,
+    isBreaking: isBreakingNow(a),
     isFeatured: a.isFeatured,
     factCheck: FACT_CHECK_LABELS[a.factCheck],
     contentLabel: CONTENT_LABELS[a.contentLabel],
-    views: a.views,
     readMinutes: a.readMinutes,
   };
 }
@@ -78,11 +85,12 @@ export async function getNewsFromReaders(limit = 6): Promise<NewsArticle[]> {
   }
 }
 
+/** Breaking stories of the last 24 hours, newest first. Often empty, and then the strip is hidden. */
 export async function getBreakingNews(): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>('/api/news/articles/?isBreaking=true');
     const rows = publishedRows<any>(data);
-    return rows.slice(0, 6).map(mapArticle);
+    return rows.filter(isBreakingNow).slice(0, 6).map(mapArticle);
   } catch (e) {
     return [];
   }
@@ -115,16 +123,6 @@ export async function getHeroNews(limit = 4): Promise<NewsArticle[]> {
   const latest = await getLatestNews(limit * 2);
   const seen = new Set(featured.map((a) => a.slug));
   return [...featured, ...latest.filter((a) => !seen.has(a.slug))].slice(0, limit);
-}
-
-export async function getTrendingNews(limit = 5): Promise<NewsArticle[]> {
-  try {
-    const data = await fetchApi<any>(`/api/news/articles/?ordering=-views&limit=${limit + DRAFT_MARGIN}&includeTags=false`);
-    const rows = publishedRows<any>(data);
-    return rows.slice(0, limit).map(mapArticle);
-  } catch (e) {
-    return [];
-  }
 }
 
 export async function getRelatedArticles(article: NewsArticle, limit = 3): Promise<NewsArticle[]> {

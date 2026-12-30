@@ -20,7 +20,6 @@ function mapSpecialReport(s: any): SpecialReport {
     publishedAt: s.publishedAt || s.createdAt,
     chapters: s.chapters || [],
     timeline: s.timeline || [],
-    views: s.views,
   };
 }
 

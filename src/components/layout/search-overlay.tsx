@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, X, Clock, TrendingUp } from "lucide-react";
-import { POPULAR_SEARCHES } from "@/lib/constants";
+import { Search, X, Clock } from "lucide-react";
 import { useSearchResults } from "@/components/search/use-search-results";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
@@ -89,22 +88,6 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               </div>
             )}
-            <div>
-              <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-muted">
-                <TrendingUp size={14} /> {dict.searchOverlay.popularSearches}
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {POPULAR_SEARCHES.map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => setQuery(r)}
-                    className="rounded-full border border-border px-3 py-1.5 text-sm transition hover:border-brand hover:text-brand"
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         ) : results.length === 0 ? (
           <p className="py-12 text-center text-muted">

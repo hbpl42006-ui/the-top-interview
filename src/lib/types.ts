@@ -79,7 +79,6 @@ export interface NewsArticle {
   isFeatured?: boolean;
   factCheck?: "Verified" | "Under Review" | "Disputed";
   contentLabel?: "News" | "Opinion" | "Sponsored";
-  views: number;
   readMinutes: number;
 }
 
@@ -103,7 +102,6 @@ export interface GroundReport {
   ogImage?: string;
   publishedAt: string;
   duration?: string;
-  views: number;
   tags: string[];
   mapQuery: string;
 }
@@ -138,7 +136,6 @@ export interface Interview {
   publishedAt: string;
   reporter: string;
   reporterName: string;
-  views: number;
   tags: string[];
 }
 
@@ -156,7 +153,6 @@ export interface PodcastEpisode {
   spotifyUrl?: string;
   applePodcastsUrl?: string;
   category: string;
-  plays: number;
   featured?: boolean;
 }
 
@@ -195,7 +191,6 @@ export interface SpecialReport {
   publishedAt: string;
   chapters: { title: string; body: string }[];
   timeline: { date: string; event: string }[];
-  views: number;
 }
 
 export interface Comment {

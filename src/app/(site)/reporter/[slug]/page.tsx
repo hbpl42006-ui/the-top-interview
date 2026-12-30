@@ -96,17 +96,15 @@ export default async function ReporterPage({ params }: { params: Promise<{ slug:
           </Section>
         )}
 
-        <Section title="Articles">
-          {articles.length === 0 ? (
-            <p className="text-muted">No news articles published yet.</p>
-          ) : (
+        {articles.length > 0 && (
+          <Section title="Articles">
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {articles.map((a) => (
                 <NewsCard key={a.slug} article={a} />
               ))}
             </div>
-          )}
-        </Section>
+          </Section>
+        )}
       </Container>
     </div>
   );

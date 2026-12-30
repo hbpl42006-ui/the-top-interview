@@ -33,7 +33,6 @@ export interface Dictionary {
     placeholder: string;
     closeSearch: string;
     recentSearches: string;
-    popularSearches: string;
     noResultsPrefix: string;
     noResultsSuffix: string;
   };
@@ -63,7 +62,6 @@ export interface Dictionary {
     videos: string;
     podcasts: string;
     specialReports: string;
-    trending: string;
     aboutUs: string;
     ourTeam: string;
     contact: string;
@@ -89,14 +87,14 @@ export interface Dictionary {
     moreTopStories: string;
     groundReportTag: string;
     allFilter: string;
+    nothingYet: string;
   };
   listingPages: {
     news: { heading: string; intro: string; noResults: string; noResultsHint: string };
     videos: { heading: string; intro: string };
     interviews: { intro: string; noResults: string };
     search: { heading: string };
-    trending: { views: string };
-    specialReports: { heading: string; intro: string; views: string };
+    specialReports: { heading: string; intro: string };
     podcasts: { eyebrow: string; intro: string };
   };
   pagination: {
@@ -117,7 +115,6 @@ export interface Dictionary {
     podcastSection: { eyebrow: string; latestEpisodes: string; popularEpisodes: string; featuredGuests: string; episodeAbbrev: string };
     location: { eyebrow: string; title: string; viewMap: string; storiesReported: string };
     specialReportSection: { eyebrow: string; title: string };
-    trending: { eyebrow: string; title: string; views: string };
     followSection: { eyebrow: string; title: string };
     publicVoiceSection: {
       eyebrow: string;

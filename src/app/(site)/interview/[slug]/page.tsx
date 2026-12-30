@@ -13,7 +13,7 @@ import { ShareButtons } from "@/components/article/share-buttons";
 import { VideoEmbed } from "@/components/article/video-embed";
 import { CommentsSection } from "@/components/article/comments-section";
 import { InterviewCard } from "@/components/cards/interview-card";
-import { formatDateTime, formatViews, textLang } from "@/lib/utils";
+import { formatDateTime, textLang } from "@/lib/utils";
 import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -124,19 +124,20 @@ export default async function InterviewPage({ params, searchParams }: StoryPageP
           ))}
         </div>
 
-        <p className="mb-8 text-sm text-muted">
-          {(reporter?.name ?? interview.reporterName) && <>Interviewed by {reporter?.name ?? interview.reporterName} &middot; </>}
-          {formatViews(interview.views)} views
-        </p>
+        {(reporter?.name ?? interview.reporterName) && (
+          <p className="mb-8 text-sm text-muted">Interviewed by {reporter?.name ?? interview.reporterName}</p>
+        )}
 
-        <div className="mb-10 border-t border-border pt-8">
-          <h2 className="mb-5 headline text-2xl">More Interviews</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
-            {relatedFallback.map((i) => (
-              <InterviewCard key={i.slug} interview={i} />
-            ))}
+        {relatedFallback.length > 0 && (
+          <div className="mb-10 border-t border-border pt-8">
+            <h2 className="mb-5 headline text-2xl">More Interviews</h2>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
+              {relatedFallback.map((i) => (
+                <InterviewCard key={i.slug} interview={i} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {!preview && <CommentsSection storyId={interview.id} />}
       </Container>

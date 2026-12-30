@@ -16,7 +16,7 @@ import { VideoEmbed } from "@/components/article/video-embed";
 import { MapEmbed } from "@/components/article/map-embed";
 import { CommentsSection } from "@/components/article/comments-section";
 import { GroundReportCard } from "@/components/cards/ground-report-card";
-import { formatDateTime, formatViews, textLang } from "@/lib/utils";
+import { formatDateTime, textLang } from "@/lib/utils";
 import { JsonLd, breadcrumbSchema, videoObjectSchema, pageMetadata, articleSchema } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -158,18 +158,18 @@ export default async function GroundReportPage({ params, searchParams }: StoryPa
           ))}
         </div>
 
-        <p className="mb-8 text-sm text-muted">{formatViews(report.views)} views</p>
-
         {reporter && <div className="mb-10"><AuthorBox reporter={reporter} /></div>}
 
-        <div className="mb-10 border-t border-border pt-8">
-          <h2 className="mb-5 headline text-2xl">More Ground Reports</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
-            {relatedFallback.map((r) => (
-              <GroundReportCard key={r.slug} report={r} />
-            ))}
+        {relatedFallback.length > 0 && (
+          <div className="mb-10 border-t border-border pt-8">
+            <h2 className="mb-5 headline text-2xl">More Ground Reports</h2>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 lg:-mx-28">
+              {relatedFallback.map((r) => (
+                <GroundReportCard key={r.slug} report={r} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {!preview && <CommentsSection storyId={report.id} />}
       </Container>

@@ -10,7 +10,6 @@ import { VideosSection } from "@/components/home/videos-section";
 import { PodcastSection } from "@/components/home/podcast-section";
 import { LocationSection } from "@/components/home/location-section";
 import { SpecialReportsSection } from "@/components/home/special-reports-section";
-import { TrendingSection } from "@/components/home/trending-section";
 import { PublicVoiceSection } from "@/components/home/public-voice-section";
 import { NewsletterSection } from "@/components/home/newsletter-section";
 import { FollowSection } from "@/components/home/follow-section";
@@ -56,9 +55,6 @@ export default function Home() {
       </Container>
       <Suspense fallback={null}>
         <SpecialReportsSection />
-      </Suspense>
-      <Suspense fallback={null}>
-        <TrendingSection />
       </Suspense>
       <PublicVoiceSection />
       <NewsletterSection />

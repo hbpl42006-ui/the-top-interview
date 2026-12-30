@@ -1,16 +1,21 @@
-import { fetchApi } from "@/lib/api/client";
+import { fetchAllRows, fetchApi } from "@/lib/api/client";
+
 export interface CategoryInfo {
   id: string;
   slug: string;
   name: string;
+  /** Published news, which is what a category page lists. */
   storyCount: number;
 }
 
 export async function getAllCategories(): Promise<CategoryInfo[]> {
   try {
-    const data = await fetchApi<any>('/api/core/categories/');
+    const [data, news] = await Promise.all([
+      fetchApi<any>('/api/core/categories/'),
+      fetchAllRows<any>('/api/news/articles/?includeTags=false'),
+    ]);
     const rows = Array.isArray(data) ? data : data.results || [];
-    return rows.map((c: any) => ({ id: c.id, slug: c.slug, name: c.name, storyCount: c.articles?.length || 0 }));
+    return rows.map((c: any) => ({ id: c.id, slug: c.slug, name: c.name, storyCount: news.filter((a) => a.category?.name === c.name).length }));
   } catch (error) {
     console.error("Failed to fetch categories:", error);
     return [];

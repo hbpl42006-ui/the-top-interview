@@ -9,7 +9,7 @@ export async function LocationSection() {
   const dict = getDictionary(await getLocale());
   // Locations are supporting homepage content; an unavailable Django API
   // should not prevent the rest of the homepage from rendering.
-  const states = await getAllStates({ optional: true });
+  const states = (await getAllStates({ optional: true })).filter((s) => s.storyCount > 0);
   if (states.length === 0) return null;
 
   return (
@@ -26,11 +26,9 @@ export async function LocationSection() {
                   </span>
                   <span className="mt-1 block text-[15px] text-muted">{s.cities.slice(0, 4).join(", ")}</span>
                 </span>
-                {s.storyCount > 0 && (
-                  <span className="shrink-0 pt-1 text-right" aria-label={`${s.storyCount} ${dict.home.location.storiesReported}`}>
-                    <span className="font-serif text-[1.625rem] leading-none text-accent">{s.storyCount}</span>
-                  </span>
-                )}
+                <span className="shrink-0 pt-1 text-right" aria-label={`${s.storyCount} ${dict.home.location.storiesReported}`}>
+                  <span className="font-serif text-[1.625rem] leading-none text-accent">{s.storyCount}</span>
+                </span>
               </Link>
             </li>
           ))}

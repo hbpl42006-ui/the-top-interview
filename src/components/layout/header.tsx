@@ -12,7 +12,9 @@ import { SearchOverlay } from "@/components/layout/search-overlay";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 
-export function Header() {
+/** `hidden`: addresses of sections with nothing to show. */
+export function Header({ hidden = [] }: { hidden?: string[] }) {
+  const nav = MAIN_NAV.filter((item) => !hidden.includes(item.href));
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const pathname = usePathname();
@@ -67,7 +69,7 @@ export function Header() {
         <div className="hidden border-t border-border lg:block">
           <div className="mx-auto flex max-w-7xl items-stretch justify-between px-8">
             <nav className="flex gap-x-4 xl:gap-x-7">
-              {MAIN_NAV.map((item) => {
+              {nav.map((item) => {
                 const active = isActive(item.href);
                 return (
                   <Link
@@ -99,7 +101,7 @@ export function Header() {
         {menuOpen && (
           <nav className="max-h-[calc(100dvh-8rem)] overflow-y-auto border-t border-border px-4 pb-6 pt-2 lg:hidden">
             <ul className="divide-y divide-border">
-              {MAIN_NAV.map((item) => (
+              {nav.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}

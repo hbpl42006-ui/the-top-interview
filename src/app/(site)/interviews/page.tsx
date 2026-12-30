@@ -33,7 +33,7 @@ export default async function InterviewsPage({
         <h1 className="headline page-title">{dict.home.topInterview.title}</h1>
         <p className="mt-2 max-w-2xl text-muted">{dict.listingPages.interviews.intro}</p>
 
-        <div className="mt-6 flex flex-wrap gap-2 border-b border-border pb-6">
+        <div className={cn("mt-6 flex flex-wrap gap-2 border-b border-border pb-6", all.length === 0 && "hidden")}>
           <Link
             href="/interviews"
             className={cn(
@@ -43,7 +43,7 @@ export default async function InterviewsPage({
           >
             {dict.common.allFilter}
           </Link>
-          {interviewCategories.map((c) => (
+          {interviewCategories.filter((c) => c === category || all.some((i) => i.category === c)).map((c) => (
             <Link
               key={c}
               href={{ pathname: "/interviews", query: { category: c } }}
@@ -59,7 +59,7 @@ export default async function InterviewsPage({
 
         {sorted.length === 0 ? (
           <div className="py-16 text-center text-muted">
-            <p className="text-lg font-semibold">{dict.listingPages.interviews.noResults}</p>
+            <p className="text-lg font-semibold">{all.length === 0 ? dict.common.nothingYet : dict.listingPages.interviews.noResults}</p>
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { getBreakingNews, getLatestNews } from "@/lib/data/news";
+import { getBreakingNews } from "@/lib/data/news";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function BreakingTicker() {
   const dict = getDictionary(await getLocale());
-  const breaking = await getBreakingNews();
-  const items = breaking.length > 0 ? breaking : await getLatestNews(4);
-  const doubled = [...items, ...items];
+  const items = await getBreakingNews();
   if (items.length === 0) return null;
+  const doubled = [...items, ...items];
 
   return (
     <div className="dark overflow-hidden bg-ink text-white">

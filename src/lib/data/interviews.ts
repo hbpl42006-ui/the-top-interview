@@ -23,7 +23,6 @@ function mapInterview(i: any): Interview {
     publishedAt: i.publishedAt || i.createdAt,
     reporter: i.reporterDetail?.slug || "",
     reporterName: i.reporterDetail?.name || "",
-    views: i.views,
     tags: (i.tags || []).map((t: any) => t.name),
   };
 }

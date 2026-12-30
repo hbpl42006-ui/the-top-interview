@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { CATEGORIES, SITE } from "@/lib/constants";
 import { fetchAllRows } from "@/lib/api/client";
 import { getAllEpisodes } from "@/lib/data/podcasts";
+import { getEmptySections } from "@/lib/data/sections";
 import { getAllVideos } from "@/lib/data/videos";
 import { categorySlug } from "@/lib/utils";
 
@@ -16,6 +17,11 @@ interface Row {
   publishedAt?: string | null;
   createdAt?: string;
   category?: { name: string } | string;
+}
+interface ReporterRow extends Row {
+  articleCount?: number;
+  groundReportCount?: number;
+  interviewCount?: number;
 }
 interface StateRow {
   slug: string;
@@ -32,7 +38,6 @@ const STATIC_PATHS = [
   "/special-reports",
   "/category",
   "/location",
-  "/trending",
   "/about",
   "/contact",
   "/public-voice",
@@ -62,7 +67,7 @@ function isLive(row: Row) {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [news, groundReports, interviews, episodes, videos, specialReports, states, reporters] = await Promise.all([
+  const [news, groundReports, interviews, episodes, videos, specialReports, states, reporters, empty] = await Promise.all([
     load<Row>("/api/news/articles/"),
     load<Row>("/api/news/ground-reports/"),
     load<Row>("/api/media/interviews/"),
@@ -70,7 +75,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAllVideos(),
     load<Row>("/api/news/special-reports/"),
     load<StateRow>("/api/core/states/"),
-    load<Row>("/api/news/reporters/"),
+    load<ReporterRow>("/api/news/reporters/"),
+    getEmptySections(),
   ]);
 
   const entries = (path: string, rows: Row[]): MetadataRoute.Sitemap =>
@@ -94,7 +100,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .map((state) => ({ url: `${SITE.url}/location/${encodeURIComponent(state.slug)}` }));
 
   return [
-    ...STATIC_PATHS.map((path) => ({ url: `${SITE.url}${path}` })),
+    ...STATIC_PATHS.filter((path) => !empty.includes(path)).map((path) => ({ url: `${SITE.url}${path}` })),
     ...entries("news", news),
     ...entries("ground-report", groundReports),
     ...entries("interview", interviews),
@@ -103,6 +109,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...entries("special-report", specialReports),
     ...categoryPages,
     ...locationPages,
-    ...entries("reporter", reporters),
+    ...entries("reporter", reporters.filter((r) => (r.articleCount ?? 0) + (r.groundReportCount ?? 0) + (r.interviewCount ?? 0) > 0)),
   ];
 }

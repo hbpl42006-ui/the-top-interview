@@ -87,14 +87,16 @@ export default async function PodcastEpisodePage({ params }: { params: Promise<{
           <ShareButtons title={episode.title} path={`/podcast/${episode.slug}`} />
         </div>
 
-        <div className="mt-10 border-t border-white/10 pt-8">
-          <h2 className="mb-5 headline text-2xl">More Episodes</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-            {relatedFallback.map((e) => (
-              <PodcastCard key={e.slug} episode={e} />
-            ))}
+        {relatedFallback.length > 0 && (
+          <div className="mt-10 border-t border-white/10 pt-8">
+            <h2 className="mb-5 headline text-2xl">More Episodes</h2>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+              {relatedFallback.map((e) => (
+                <PodcastCard key={e.slug} episode={e} />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </Container>
     </div>
   );

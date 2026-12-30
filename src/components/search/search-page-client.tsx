@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
-import { POPULAR_SEARCHES } from "@/lib/constants";
 import { useSearchResults } from "@/components/search/use-search-results";
 
 export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
@@ -23,22 +22,7 @@ export function SearchPageClient({ initialQuery }: { initialQuery: string }) {
         />
       </div>
 
-      {query.trim() === "" ? (
-        <div className="mt-8">
-          <h2 className="mb-3 text-sm font-bold text-muted">Popular Searches</h2>
-          <div className="flex flex-wrap gap-2">
-            {POPULAR_SEARCHES.map((r) => (
-              <button
-                key={r}
-                onClick={() => setQuery(r)}
-                className="rounded-full border border-border px-3 py-1.5 text-sm transition hover:border-brand hover:text-brand"
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : results.length === 0 ? (
+      {query.trim() === "" ? null : results.length === 0 ? (
         <p className="mt-10 text-center text-muted">No results for &ldquo;{query}&rdquo;.</p>
       ) : (
         <ul className="mt-6 divide-y divide-border">

@@ -61,18 +61,17 @@ export default async function LocationPage({ params }: { params: Promise<{ slug:
           </div>
         )}
 
-        <div className="mt-10">
-          <h2 className="mb-5 headline text-2xl">Local News</h2>
-          {articles.length === 0 ? (
-            <p className="text-muted">No news articles published from {state.name} yet.</p>
-          ) : (
+        {articles.length > 0 && (
+          <div className="mt-10">
+            <h2 className="mb-5 headline text-2xl">Local News</h2>
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {articles.map((a) => (
                 <NewsCard key={a.slug} article={a} />
               ))}
             </div>
-          )}
-        </div>
+          </div>
+        )}
+        {articles.length + reports.length === 0 && <p className="mt-10 text-muted">No stories published from {state.name} yet.</p>}
       </Container>
     </div>
   );

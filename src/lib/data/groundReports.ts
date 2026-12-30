@@ -22,7 +22,6 @@ function mapGroundReport(g: any): GroundReport {
     ogImage: g.ogImage || undefined,
     publishedAt: g.publishedAt || g.createdAt,
     duration: g.duration ?? undefined,
-    views: g.views,
     tags: (g.tags || []).map((t: any) => t.name),
     mapQuery: g.mapQuery || g.locationLabel || "",
   };

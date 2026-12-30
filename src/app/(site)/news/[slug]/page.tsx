@@ -16,7 +16,7 @@ import { AuthorBox } from "@/components/article/author-box";
 import { RelatedStories } from "@/components/article/related-stories";
 import { VideoEmbed } from "@/components/article/video-embed";
 import { CommentsSection } from "@/components/article/comments-section";
-import { formatDateTime, formatViews, categorySlug, textLang } from "@/lib/utils";
+import { formatDateTime, categorySlug, textLang } from "@/lib/utils";
 import { AdSlot } from "@/components/ads/ad-slot";
 import { JsonLd, articleSchema, breadcrumbSchema, pageMetadata } from "@/lib/seo";
 
@@ -156,7 +156,7 @@ export default async function NewsArticlePage({ params, searchParams }: StoryPag
           ))}
         </div>
 
-        <p className="mb-8 text-sm text-muted">{formatViews(article.views)} views &middot; {article.readMinutes} min read</p>
+        <p className="mb-8 text-sm text-muted">{article.readMinutes} min read</p>
 
         {reporter && <div className="mb-10"><AuthorBox reporter={reporter} /></div>}
 

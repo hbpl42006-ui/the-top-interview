@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { MessageCircle, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { FaYoutube, FaInstagram, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Container } from "@/components/ui/container";
 import { Logo } from "@/components/layout/logo";
 import { SITE, SOCIAL_LINKS } from "@/lib/constants";
 import { NewsletterForm } from "@/components/home/newsletter-section";
+import { getEmptySections } from "@/lib/data/sections";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
@@ -12,12 +13,12 @@ const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   instagram: FaInstagram,
   facebook: FaFacebook,
   twitter: FaXTwitter,
-  whatsapp: MessageCircle,
   telegram: Send,
 };
 
 export async function Footer() {
-  const dict = getDictionary(await getLocale());
+  const [locale, empty] = await Promise.all([getLocale(), getEmptySections()]);
+  const dict = getDictionary(locale);
 
   return (
     <footer className="dark bg-ink pb-24 pt-14 text-foreground lg:pb-12">
@@ -56,8 +57,7 @@ export async function Footer() {
               { label: dict.footer.videos, href: "/videos" },
               { label: dict.footer.podcasts, href: "/podcasts" },
               { label: dict.footer.specialReports, href: "/special-reports" },
-              { label: dict.footer.trending, href: "/trending" },
-            ]}
+            ].filter((link) => !empty.includes(link.href))}
           />
           <FooterColumn
             title={dict.footer.companyColumn}

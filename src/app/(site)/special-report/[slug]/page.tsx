@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/container";
 import { ArticleBody } from "@/components/article/article-body";
 import { ShareButtons } from "@/components/article/share-buttons";
 import { MapEmbed } from "@/components/article/map-embed";
-import { formatDate, formatViews, textLang } from "@/lib/utils";
+import { formatDate, textLang } from "@/lib/utils";
 import { JsonLd, breadcrumbSchema, pageMetadata, articleSchema } from "@/lib/seo";
 
 // Every page reads the language cookie, so it must render per request. Pre-listing
@@ -83,7 +83,6 @@ export default async function SpecialReportPage({ params, searchParams }: StoryP
             <span className="flex items-center gap-1.5">
               <Clock size={14} /> {formatDate(report.publishedAt)}
             </span>
-            <span>{formatViews(report.views)} views</span>
           </div>
         </Container>
       </div>

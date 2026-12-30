@@ -15,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default async function LocationIndexPage() {
-  const states = await getAllStates();
+  const states = (await getAllStates()).filter((s) => s.storyCount > 0);
   return (
     <div className="py-8 sm:py-10">
       <Container>
@@ -27,6 +27,7 @@ export default async function LocationIndexPage() {
           Select a state to see ground reports, interviews, local news and videos reported from there.
         </p>
 
+        {states.length === 0 && <p className="mt-8 py-16 text-center text-lg font-semibold text-muted">No stories here yet. Please check back soon.</p>}
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {states.map((s) => (
             <Link
@@ -47,7 +48,7 @@ export default async function LocationIndexPage() {
                 </p>
               </div>
               <p className="mt-4 text-sm font-bold text-muted">
-                {s.storyCount} Stories Reported
+                {s.storyCount} {s.storyCount === 1 ? "Story" : "Stories"} Reported
               </p>
             </Link>
           ))}

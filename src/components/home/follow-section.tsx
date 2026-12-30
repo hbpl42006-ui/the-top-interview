@@ -1,4 +1,4 @@
-import { MessageCircle, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { FaYoutube, FaInstagram, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -10,7 +10,6 @@ const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   instagram: FaInstagram,
   facebook: FaFacebook,
   twitter: FaXTwitter,
-  whatsapp: MessageCircle,
   telegram: Send,
 };
 
@@ -20,7 +19,6 @@ const STATS: Record<string, string> = {
   Facebook: "Visit Page",
   "Facebook Podcast India": "Visit Page",
   "X / Twitter": "Visit Profile",
-  "WhatsApp Channel": "Visit Channel",
   Telegram: "Visit Channel",
 };
 

@@ -16,14 +16,14 @@ const ITEMS = [
   { key: "search", href: "/search", icon: "search" },
 ] as const;
 
-export function MobileBottomNav() {
+export function MobileBottomNav({ hidden = [] }: { hidden?: string[] }) {
   const pathname = usePathname();
   const { dict } = useLanguage();
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="flex items-stretch justify-between">
-        {ITEMS.map((item) => {
+        {ITEMS.filter((item) => !hidden.includes(item.href)).map((item) => {
           const Icon = ICONS[item.icon];
           const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           return (

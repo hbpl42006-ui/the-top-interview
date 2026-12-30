@@ -17,7 +17,6 @@ function mapEpisode(e: any): PodcastEpisode {
     spotifyUrl: e.spotifyUrl ?? undefined,
     applePodcastsUrl: e.applePodcastsUrl ?? undefined,
     category: e.category,
-    plays: e.plays,
     featured: e.featured,
   };
 }
@@ -45,10 +44,6 @@ export async function getLatestEpisodes(limit = 4): Promise<PodcastEpisode[]> {
 }
 
 // The API does not support filtering episodes, so these work from the full list.
-export async function getPopularEpisodes(limit = 4): Promise<PodcastEpisode[]> {
-  return [...(await getAllEpisodes())].sort((a, b) => b.plays - a.plays).slice(0, limit);
-}
-
 export async function getFeaturedEpisodes(): Promise<PodcastEpisode[]> {
   return (await getAllEpisodes()).filter((e) => e.featured);
 }
