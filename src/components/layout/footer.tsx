@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Send } from "lucide-react";
 import { FaYoutube, FaInstagram, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { Container } from "@/components/ui/container";
 import { Logo } from "@/components/layout/logo";
@@ -13,7 +12,6 @@ const ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   instagram: FaInstagram,
   facebook: FaFacebook,
   twitter: FaXTwitter,
-  telegram: Send,
 };
 
 export async function Footer() {

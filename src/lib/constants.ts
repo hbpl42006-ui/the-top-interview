@@ -92,7 +92,6 @@ export const SOCIAL_LINKS = [
   { label: "Facebook Podcast India", href: "https://www.facebook.com/profile.php?id=61578201522086", icon: "facebook" },
   { label: "X / Twitter", href: "https://x.com/thetopinterview", icon: "twitter" },
   // The WhatsApp channel goes back here once we have its real invite link (https://whatsapp.com/channel/<code>).
-  { label: "Telegram", href: "https://t.me/thetopinterview", icon: "telegram" },
 ];
 
 export const PODCAST_PLATFORMS = [
