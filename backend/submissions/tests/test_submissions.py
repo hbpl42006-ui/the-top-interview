@@ -19,7 +19,7 @@ from submissions.models import NewsSubmission, SubmissionMedia
 from . import samples
 
 FORM = '/api/submissions/news-tips/'
-ADMIN = '/api/cms/submissions/'
+ADMIN = '/api/staff/submissions/'
 TEXT = 'तमकुही राज में मुख्य सड़क तीन महीने से टूटी है और रोज दुर्घटना हो रही है।'
 
 
@@ -70,7 +70,7 @@ class SubmissionCase(CmsTestCase):
 
     def publish(self, content, code=200, **body):
         with mock.patch('submissions.workflow.upload_file', side_effect=lambda f, folder, kind: f'https://res.cloudinary.com/x/{kind}/{f.name}') as upload:
-            response = self.as_role('EDITOR').post(f'/api/cms/content/{content.pk}/status/', {'action': 'publish', **body}, format='json')
+            response = self.as_role('EDITOR').post(f'/api/staff/content/{content.pk}/status/', {'action': 'publish', **body}, format='json')
         self.assertEqual(response.status_code, code, response.content)
         content.refresh_from_db()
         return upload
@@ -330,7 +330,7 @@ class ArticleTests(SubmissionCase):
         self.assertEqual(article['readerCredit'], 'Citizen reporter')
         self.assertEqual(self.publish(content).call_count, 0)
 
-        self.as_role('EDITOR').post(f'/api/cms/content/{content.pk}/status/', {'action': 'unpublish'}, format='json')
+        self.as_role('EDITOR').post(f'/api/staff/content/{content.pk}/status/', {'action': 'unpublish'}, format='json')
         counts = self.client.get(f'{ADMIN}counts/').data
         self.assertEqual((counts['VERIFIED'], counts['PUBLISHED']), (1, 0))
 
@@ -341,7 +341,7 @@ class ArticleTests(SubmissionCase):
         self.assertEqual(len(Image.open(io.BytesIO(b''.join(self.read(content.image).streaming_content))).getexif()), 0)
         sent = {}
         with mock.patch('submissions.workflow.upload_file', side_effect=lambda f, *a: sent.update(data=f.read()) or 'https://res.cloudinary.com/x/a.jpg'):
-            self.as_role('EDITOR').post(f'/api/cms/content/{content.pk}/status/', {'action': 'publish'}, format='json')
+            self.as_role('EDITOR').post(f'/api/staff/content/{content.pk}/status/', {'action': 'publish'}, format='json')
         self.assertEqual(len(Image.open(io.BytesIO(sent['data'])).getexif()), 0)
         self.assertNotIn(b'TestPhone', sent['data'])
 
@@ -359,7 +359,7 @@ class ArticleTests(SubmissionCase):
         content = self.draft(row)
         self.move(row, 'UNDER_REVIEW')
         self.publish(content, code=400)
-        bulk = self.as_role('EDITOR').post('/api/cms/content/bulk/', {'ids': [content.pk], 'action': 'publish'}, format='json').data
+        bulk = self.as_role('EDITOR').post('/api/staff/content/bulk/', {'ids': [content.pk], 'action': 'publish'}, format='json').data
         self.assertEqual((bulk['done'], content.status), ([], 'DRAFT'))
 
     def test_failed_upload_publishes_nothing(self):
@@ -367,7 +367,7 @@ class ArticleTests(SubmissionCase):
         self.verify(row)
         content = self.draft(row)
         with mock.patch('submissions.workflow.upload_file', side_effect=OSError):
-            self.assertEqual(self.as_role('EDITOR').post(f'/api/cms/content/{content.pk}/status/', {'action': 'publish'}, format='json').status_code, 400)
+            self.assertEqual(self.as_role('EDITOR').post(f'/api/staff/content/{content.pk}/status/', {'action': 'publish'}, format='json').status_code, 400)
         content.refresh_from_db()
         row.refresh_from_db()
         self.assertEqual((content.status, row.status), ('DRAFT', 'VERIFIED'))

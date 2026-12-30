@@ -21,10 +21,11 @@ const STYLES: Record<string, string> = {
   UNDER_REVIEW: BLUE,
   VERIFIED: GREEN,
   REJECTED: RED,
+  LOCKED: RED,
   SPAM: RED,
 };
 
-const LABELS: Record<string, string> = { ...STATUS_LABELS, PENDING: "Waiting", UNPUBLISHED: "Hidden", ACTIVE: "Active", INACTIVE: "Off", NEEDS_INFO: "Needs info", UNDER_REVIEW: "Under review" };
+const LABELS: Record<string, string> = { ...STATUS_LABELS, PENDING: "Waiting", UNPUBLISHED: "Hidden", ACTIVE: "Active", INACTIVE: "Off", LOCKED: "Locked", NEEDS_INFO: "Needs info", UNDER_REVIEW: "Under review" };
 
 export function StatusPill({ status }: { status: string }) {
   const label = LABELS[status] ?? status.charAt(0) + status.slice(1).toLowerCase();

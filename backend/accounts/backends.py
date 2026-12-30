@@ -1,31 +1,33 @@
-from django.contrib.auth.backends import ModelBackend
 from django.contrib.auth import get_user_model
+from django.contrib.auth.backends import ModelBackend
 from django.core.exceptions import PermissionDenied
-from accounts.hashers import CustomBcryptHasher
+
+from . import security
+
 
 class NextAuthBackend(ModelBackend):
+    """Checks passwords for the website login and for Django admin, and counts wrong ones."""
+
     def authenticate(self, request, username=None, password=None, **kwargs):
         UserModel = get_user_model()
         if username is None:
             username = kwargs.get(UserModel.USERNAME_FIELD)
+        if username is None or password is None:
+            return None
         try:
             user = UserModel.objects.get(**{UserModel.USERNAME_FIELD: username})
         except UserModel.DoesNotExist:
             # Run the default password hasher once to reduce the timing difference
             UserModel().set_password(password)
             return None
-        
-        if not user.password:
-            # An account without a password cannot sign in. This also stops the
-            # next backend, which would crash on the empty value.
-            raise PermissionDenied
 
-        # Check custom bcrypt hash if it doesn't start with a django algorithm prefix
-        if user.password and user.password.startswith('$2'):
-            hasher = CustomBcryptHasher()
-            if hasher.verify(password, user.password):
-                return user
-        else:
-            if user.check_password(password):
-                return user
-        return None
+        right = security.password_matches(user, password)
+        # PermissionDenied also stops the next backend, so nothing is tried twice. The answer is the
+        # same for a wrong password and a locked account: it must not tell a stranger which one it was.
+        if security.is_locked(user):
+            raise PermissionDenied
+        if not right:
+            if user.password:
+                security.record_failure(user)
+            raise PermissionDenied
+        return user

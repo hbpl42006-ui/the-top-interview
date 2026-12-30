@@ -54,3 +54,11 @@ class LoginThrottle(SimpleRateThrottle):
     def get_cache_key(self, request, view):
         email = str(request.data.get('email', '')).strip().lower()
         return self.cache_format % {'scope': self.scope, 'ident': hashlib.sha256(email.encode()).hexdigest()[:32]}
+
+
+class LoginAddressThrottle(SimpleRateThrottle):
+    """Slows down one visitor who tries many different accounts."""
+    scope = 'login_address'
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {'scope': self.scope, 'ident': hashlib.sha256(client_ip(request).encode()).hexdigest()[:32]}

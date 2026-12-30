@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 from io import StringIO
 
-from django.conf import settings
+from django.apps import apps as all_apps
 from django.core.management import call_command
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
@@ -16,7 +16,7 @@ COPIED = [('cms', '0002_copy_stories')]
 
 class CopyStoriesTests(TransactionTestCase):
     """Runs the real migration on rows in the old tables, then undoes it."""
-    available_apps = settings.INSTALLED_APPS  # lets Postgres empty tables that others point to
+    available_apps = [app.name for app in all_apps.get_app_configs()]  # lets Postgres empty tables that others point to
 
     def migrate(self, targets):
         executor = MigrationExecutor(connection)
@@ -117,7 +117,7 @@ class CopyStoriesTests(TransactionTestCase):
 
 
 class CleanDemoContentTests(TransactionTestCase):
-    available_apps = settings.INSTALLED_APPS  # lets Postgres empty tables that others point to
+    available_apps = [app.name for app in all_apps.get_app_configs()]  # lets Postgres empty tables that others point to
 
     def test_lists_first_and_archives_only_when_asked(self):
         from cms.models import Content

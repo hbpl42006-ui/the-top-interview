@@ -1,6 +1,6 @@
 export type StoryType = "NEWS" | "GROUND_REPORT" | "INTERVIEW" | "SPECIAL_REPORT";
 export type StoryStatus = "DRAFT" | "IN_REVIEW" | "PUBLISHED" | "ARCHIVED";
-export type DisplayStatus = StoryStatus | "SCHEDULED";
+export type DisplayStatus = StoryStatus | "SCHEDULED" | "NEEDS_INFO";
 export interface Named { id: string; name: string }
 
 export interface StoryRow {
@@ -54,9 +54,24 @@ export interface Story extends StoryRow {
   metaDescription: string;
   ogImage: string;
   extra: StoryExtra;
+  reviewNote?: string;
   isLive: boolean;
   /** Set when the story was started from a reader's submission. */
   submissionId: string | null;
+}
+
+export interface MediaAsset {
+  id: string;
+  url: string;
+  name: string;
+  alt: string;
+  mimeType: string;
+  size: number;
+  width: number;
+  height: number;
+  uploadedBy: string;
+  createdAt: string;
+  hiddenAt: string | null;
 }
 
 export interface AuditRow {
@@ -83,6 +98,7 @@ export const STORY_TYPES: Record<StoryType, { label: string; plural: string; pat
 export const STATUS_LABELS: Record<string, string> = {
   DRAFT: "Draft",
   IN_REVIEW: "In review",
+  NEEDS_INFO: "Needs info",
   PUBLISHED: "Published",
   SCHEDULED: "Scheduled",
   ARCHIVED: "Archived",

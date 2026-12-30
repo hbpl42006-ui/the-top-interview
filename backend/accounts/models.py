@@ -1,5 +1,5 @@
 import cuid
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, Group, PermissionsMixin
 from django.db import models
 
 class UserRole(models.TextChoices):
@@ -12,6 +12,16 @@ class UserRole(models.TextChoices):
     PODCAST_MANAGER = "PODCAST_MANAGER", "Podcast Manager"
     MODERATOR = "MODERATOR", "Moderator"
     USER = "USER", "User"
+
+# The role decides what someone may do (cms/permissions.py). The group mirrors it, so staff can also be
+# found and given Django permissions by group. Roles that are not listed belong to no group.
+ROLE_GROUPS = {
+    UserRole.SUPER_ADMIN: 'Super Admin',
+    UserRole.ADMIN: 'Editor',
+    UserRole.EDITOR: 'Editor',
+    UserRole.REPORTER: 'Reporter',
+}
+
 
 class UserManager(BaseUserManager):
     def create_user(self, email, name, password=None, **extra_fields):
@@ -47,7 +57,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
-    
+
+    # Set when someone else chose the password. Nothing opens until the person picks their own.
+    mustChangePassword = models.BooleanField(default=False)
+    failedLogins = models.PositiveSmallIntegerField(default=0)
+    lockedUntil = models.DateTimeField(null=True, blank=True)
+
     objects = UserManager()
 
     USERNAME_FIELD = 'email'
@@ -61,6 +76,21 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        changed = kwargs.get('update_fields')
+        if changed is None or 'role' in changed:
+            self.sync_group()
+
+    def sync_group(self):
+        """Keeps the person in the one group of their role. Groups made by hand are left alone."""
+        wanted = ROLE_GROUPS.get(self.role)
+        current = set(self.groups.filter(name__in=set(ROLE_GROUPS.values())).values_list('name', flat=True))
+        if current - {wanted}:
+            self.groups.remove(*Group.objects.filter(name__in=current - {wanted}))
+        if wanted and wanted not in current:
+            self.groups.add(Group.objects.get_or_create(name=wanted)[0])
 
     @property
     def is_superadmin(self):

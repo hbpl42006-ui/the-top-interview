@@ -31,7 +31,10 @@ export function AdminNavLinks({ role, onNavigate }: { role?: UserRole; onNavigat
           </Link>
         );
       })}
-      <a href="/" target="_blank" className="mt-3 flex min-h-11 items-center gap-3 border-t border-border px-3 pt-3 text-base font-medium text-muted transition hover:text-foreground">
+      <Link href="/staff" onClick={onNavigate} className="mt-3 flex min-h-11 items-center gap-3 border-t border-border px-3 pt-3 text-base font-medium text-marigold transition hover:text-foreground">
+        <ExternalLink size={19} aria-hidden /> Staff workspace
+      </Link>
+      <a href="/" target="_blank" className="flex min-h-11 items-center gap-3 px-3 text-base font-medium text-muted transition hover:text-foreground">
         <ExternalLink size={19} aria-hidden /> View website
       </a>
     </nav>

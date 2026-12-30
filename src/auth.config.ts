@@ -1,11 +1,12 @@
 import type { NextAuthConfig } from "next-auth";
 
+/** Staff and admin sessions expire after 30 minutes without activity. */
+export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+
 /**
- * Edge-safe Auth.js config used by middleware. It must NOT import code
- * that needs the Node runtime — only the JWT session cookie is
- * read here. The Credentials provider (which signs in through the API)
- * is added on top of this config in src/auth.ts, which only runs in route
- * handlers and Server Components (Node runtime).
+ * Edge-safe Auth.js config used by proxy. It must NOT import code
+ * that needs the Node runtime. Only the JWT session cookie is read here.
+ * The Credentials provider is added on top of this config in src/auth.ts.
  */
 export const authConfig: NextAuthConfig = {
   pages: {
@@ -13,58 +14,60 @@ export const authConfig: NextAuthConfig = {
   },
   session: {
     strategy: "jwt",
+    maxAge: 30 * 60,
   },
   callbacks: {
     authorized({ auth, request }) {
-      const isLoggedIn = !!auth?.user;
+      const isLoggedIn = Boolean(auth?.user && auth.accessToken && !auth.expired);
       const { pathname } = request.nextUrl;
-      const isAdminRoute = pathname.startsWith("/admin") && pathname !== "/admin/login";
-      if (isAdminRoute) return isLoggedIn;
+      const isProtected =
+        (pathname.startsWith("/admin") && pathname !== "/admin/login") ||
+        (pathname.startsWith("/staff") && pathname !== "/staff/login");
+      if (isProtected) return isLoggedIn;
       return true;
     },
     async jwt({ token, user }) {
+      const now = Date.now();
       if (user) {
         token.role = user.role;
         token.id = user.id;
+        token.mustChangePassword = Boolean(user.mustChangePassword);
         token.accessToken = user.accessToken;
         token.refreshToken = user.refreshToken;
-        // Optionally store the expiration time if you decode the JWT or know the lifetime
-        // token.accessTokenExpires = Date.now() + 5 * 60 * 1000;
+        token.lastActive = now;
+        return token;
       }
-      
-      // If you want actual token expiration logic, you can decode the JWT
-      // but a simple approach is to always try to use the token, and if 
-      // the fetchApi fails with 401, we would ideally refresh there.
-      // For NextAuth JWT callback refresh:
+
+      // Enforce 30-minute idle timeout on the session JWT.
+      if (token.lastActive && now - token.lastActive > IDLE_TIMEOUT_MS) {
+        token.accessToken = undefined;
+        token.refreshToken = undefined;
+        return token;
+      }
+      token.lastActive = now;
+
       if (token.refreshToken && token.accessToken) {
-        // Here you would check if token is expired:
-        // if (Date.now() > token.accessTokenExpires) { ... }
-        // For now, since we don't parse the exp from JWT here, we'll assume it's handled 
-        // by the API client throwing 401 and redirecting to login, OR you can parse it:
         try {
-          const payloadBase64 = (token.accessToken as string).split('.')[1];
-          const decodedJson = Buffer.from(payloadBase64, 'base64').toString();
+          const payloadBase64 = (token.accessToken as string).split(".")[1];
+          const decodedJson = Buffer.from(payloadBase64, "base64").toString();
           const decoded = JSON.parse(decodedJson);
-          if (Date.now() >= decoded.exp * 1000) {
-            // Token expired, refresh it
-            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/api/auth/refresh/`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ refresh: token.refreshToken })
+          if (now >= decoded.exp * 1000 - 15_000) {
+            const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/auth/refresh/`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ refresh: token.refreshToken }),
             });
             if (res.ok) {
               const tokens = await res.json();
               token.accessToken = tokens.access;
-              // SimpleJWT doesn't rotate refresh tokens by default, but if it does:
               if (tokens.refresh) token.refreshToken = tokens.refresh;
             } else {
-              // Refresh failed, clear tokens
               token.accessToken = undefined;
               token.refreshToken = undefined;
             }
           }
-        } catch (e) {
-          // ignore parsing errors
+        } catch {
+          // ignore decoding errors and let the API reject invalid tokens
         }
       }
 
@@ -74,7 +77,9 @@ export const authConfig: NextAuthConfig = {
       if (session.user) {
         session.user.id = token.id;
         session.user.role = token.role;
+        session.user.mustChangePassword = Boolean(token.mustChangePassword);
         session.accessToken = token.accessToken;
+        session.expired = !token.accessToken;
       }
       return session;
     },

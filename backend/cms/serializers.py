@@ -3,6 +3,7 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from accounts.models import User, UserRole
+from accounts.security import is_locked
 from core.models import Category, City, State, Tag
 from marketing.models import Advertisement
 from media_content.models import PodcastEpisode, Video
@@ -10,7 +11,7 @@ from news.models import Comment, Reporter, TeamMember
 from submissions.models import ContactSubmission, NewsletterSubscriber
 
 from . import services
-from .models import AuditLog, Content, ContentLocation
+from .models import AuditLog, Content, ContentLocation, MediaAsset
 from .text import clean_html, embed_url, make_slug, read_minutes
 
 TEXT_KEYS = {
@@ -104,10 +105,10 @@ class ContentSerializer(ContentListSerializer):
 
     class Meta(ContentListSerializer.Meta):
         fields = ContentListSerializer.Meta.fields + (
-            'excerpt', 'body', 'tags', 'metaTitle', 'metaDescription', 'ogImage', 'extra', 'readMinutes', 'checks',
+            'excerpt', 'body', 'tags', 'metaTitle', 'metaDescription', 'ogImage', 'extra', 'readMinutes', 'checks', 'reviewNote',
             'isLive', 'submissionId', 'categoryId', 'reporterId', 'locationIds', 'tagNames',
         )
-        read_only_fields = ('status', 'publishedAt', 'views', 'readMinutes', 'createdAt', 'updatedAt', 'deletedAt')
+        read_only_fields = ('status', 'reviewNote', 'publishedAt', 'views', 'readMinutes', 'createdAt', 'updatedAt', 'deletedAt')
         extra_kwargs = {'slug': {'required': False, 'allow_blank': True}}
         validators = []  # slug uniqueness is checked in validate() with a friendlier message
 
@@ -210,6 +211,18 @@ class AuditLogSerializer(serializers.ModelSerializer):
         fields = ('id', 'userName', 'action', 'objectType', 'objectId', 'objectTitle', 'detail', 'createdAt')
 
 
+class MediaAssetSerializer(serializers.ModelSerializer):
+    uploadedBy = serializers.SerializerMethodField()
+
+    class Meta:
+        model = MediaAsset
+        fields = ('id', 'url', 'name', 'alt', 'mimeType', 'size', 'width', 'height', 'uploadedBy', 'createdAt', 'hiddenAt')
+        read_only_fields = ('id', 'url', 'mimeType', 'size', 'width', 'height', 'createdAt', 'hiddenAt')
+
+    def get_uploadedBy(self, obj):
+        return obj.uploadedBy.name if obj.uploadedBy else ''
+
+
 class CategoryAdminSerializer(serializers.ModelSerializer):
     storyCount = serializers.IntegerField(read_only=True)
 
@@ -305,11 +318,15 @@ class TeamMemberAdminSerializer(serializers.ModelSerializer):
 class UserAdminSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False, min_length=8, max_length=128)
     reporterName = serializers.SerializerMethodField()
+    locked = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ('id', 'name', 'email', 'role', 'is_active', 'password', 'reporterName', 'createdAt')
-        read_only_fields = ('id', 'createdAt')
+        fields = ('id', 'name', 'email', 'role', 'is_active', 'password', 'reporterName', 'mustChangePassword', 'locked', 'createdAt')
+        read_only_fields = ('id', 'mustChangePassword', 'createdAt')
+
+    def get_locked(self, obj):
+        return is_locked(obj)
 
     def get_reporterName(self, obj):
         profile = getattr(obj, 'reporterProfile', None)
@@ -336,12 +353,15 @@ class UserAdminSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+        return User.objects.create_user(mustChangePassword=True, **validated_data)
 
     def update(self, instance, validated_data):
         password = validated_data.pop('password', None)
         if password:
             instance.set_password(password)
+            instance.failedLogins, instance.lockedUntil = 0, None
+            # Someone else knows this password now, so its owner has to pick a new one.
+            instance.mustChangePassword = instance.pk != self.context['request'].user.pk
         return super().update(instance, validated_data)
 
 

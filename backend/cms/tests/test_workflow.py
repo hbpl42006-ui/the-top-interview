@@ -10,7 +10,7 @@ from .base import CmsTestCase
 
 class TransitionTests(CmsTestCase):
     def act(self, story, action, **body):
-        return self.client.post(f'/api/cms/content/{story.pk}/status/', {'action': action, **body}, format='json')
+        return self.client.post(f'/api/staff/content/{story.pk}/status/', {'action': action, **body}, format='json')
 
     def test_every_transition(self):
         self.as_role('EDITOR')
@@ -60,14 +60,14 @@ class TransitionTests(CmsTestCase):
     def test_trash_and_restore(self):
         client = self.as_role('EDITOR')
         story = self.make(status='PUBLISHED')
-        self.assertEqual(client.delete(f'/api/cms/content/{story.pk}/').status_code, 204)
+        self.assertEqual(client.delete(f'/api/staff/content/{story.pk}/').status_code, 204)
         self.assertEqual(self.act(story, 'publish').status_code, 400)
-        self.assertEqual(client.get('/api/cms/content/').data['count'], 0)
-        self.assertEqual(client.get('/api/cms/content/', {'status': 'TRASH'}).data['count'], 1)
-        self.assertEqual(client.post(f'/api/cms/content/{story.pk}/restore/').data['status'], 'DRAFT')
+        self.assertEqual(client.get('/api/staff/content/').data['count'], 0)
+        self.assertEqual(client.get('/api/staff/content/', {'status': 'TRASH'}).data['count'], 1)
+        self.assertEqual(client.post(f'/api/staff/content/{story.pk}/restore/').data['status'], 'DRAFT')
 
     def test_bulk_reports_what_could_not_be_done(self):
         good, bad = self.make('good'), self.make('bad', image='')
-        response = self.as_role('EDITOR').post('/api/cms/content/bulk/', {'ids': [good.pk, bad.pk], 'action': 'publish'}, format='json')
+        response = self.as_role('EDITOR').post('/api/staff/content/bulk/', {'ids': [good.pk, bad.pk], 'action': 'publish'}, format='json')
         self.assertEqual(response.data['done'], [good.pk])
         self.assertEqual(response.data['failed'][0]['id'], bad.pk)

@@ -1,4 +1,4 @@
-from django.conf import settings
+from django.apps import apps as all_apps
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
@@ -7,7 +7,7 @@ OLD, NEW = [('submissions', '0001_initial')], [('submissions', '0003_old_statuse
 
 
 class StatusMigrationTests(TransactionTestCase):
-    available_apps = settings.INSTALLED_APPS
+    available_apps = [app.name for app in all_apps.get_app_configs()]
 
     def migrate(self, target):
         MigrationExecutor(connection).migrate(target)

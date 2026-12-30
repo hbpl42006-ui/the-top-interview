@@ -15,6 +15,7 @@ import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { StatusPill } from "@/components/admin/status-pill";
 import { Button, Field, Input, Notice, Panel, Select, Textarea } from "@/components/admin/ui";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { usePanel } from "@/components/admin/panel-context";
 import { cms } from "@/lib/admin/client";
 import type { EditorOptions } from "@/lib/admin/editor-options";
 import { can } from "@/lib/admin/roles";
@@ -27,6 +28,7 @@ const MAX_DESCRIPTION = 160;
 
 export function StoryEditor({ type, story: initial, role, options }: { type: StoryType; story: Story | null; role: UserRole; options: EditorOptions }) {
   const router = useRouter();
+  const { basePath } = usePanel();
   const [canEditNow, setCanEditNow] = useState(initial ? initial.canEdit && !initial.deletedAt : true);
   const state = useStory(type, initial, canEditNow);
   const { story, form, update, dirty, saving, savedAt, error, conflict, save, changeStatus } = state;
@@ -38,7 +40,8 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [showMissing, setShowMissing] = useState(false);
-  const [asking, setAsking] = useState<"unpublish" | "archive" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"unpublish" | "archive" | "delete" | "changes" | null>(null);
+  const [reviewNoteInput, setReviewNoteInput] = useState("");
 
   const checks = publishChecks(type, form, !canPublish && Boolean(options.me.reporter));
   const missing = checks.filter((check) => check.required && !check.done);
@@ -95,10 +98,11 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
     if (next) setNotice("Sent for review. An editor will check it. You can still make changes.");
   }
 
-  async function step(action: "withdraw" | "unpublish" | "archive", message: string) {
+  async function step(action: "withdraw" | "unpublish" | "archive", message: string, note?: string) {
     begin();
-    const next = await changeStatus(action);
+    const next = await changeStatus(action, undefined, note);
     setAsking(null);
+    setReviewNoteInput("");
     if (!next) return;
     setNotice(message);
     setCanEditNow(next.canEdit);
@@ -108,7 +112,7 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
     begin();
     try {
       if (story) await cms(`content/${story.id}`, "DELETE");
-      router.push("/admin/content");
+      router.push(`${basePath}/content`);
     } catch (err) {
       setProblem((err as Error).message);
       setAsking(null);
@@ -172,7 +176,7 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
   return (
     <>
       <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-surface px-2 py-2 sm:gap-3 sm:px-6">
-        <Link href="/admin/content" aria-label="Back to content" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition hover:bg-surface-muted"><ArrowLeft size={21} /></Link>
+        <Link href={`${basePath}/content`} aria-label="Back to content" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition hover:bg-surface-muted"><ArrowLeft size={21} /></Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-bold leading-tight">{info.label}</h1>
           <p aria-live="polite" className={cn("truncate text-sm leading-tight text-muted", error && dirty && "font-semibold text-brand dark:text-brand-light")}>{canEditNow ? saveText : "View only"}</p>
@@ -186,6 +190,11 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
       <main id="main-content" className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:pb-10">
         <div className="mb-4 space-y-3 empty:hidden">
           {story?.deletedAt && <Notice tone="info">This story is in the trash. Restore it from Content, under Trash, to edit it.</Notice>}
+          {story?.reviewNote && story.status === "DRAFT" && (
+            <Notice tone="info">
+              <strong>Changes requested by editor:</strong> {story.reviewNote}
+            </Notice>
+          )}
           {!canEditNow && !story?.deletedAt && <Notice tone="info">{can(role, "content.write") ? "You can read this story but not change it. Ask an editor for changes to a published story." : "You can look at this story but not change it."}</Notice>}
           {error && !(error.status === 400 && Object.keys(error.data).some((key) => errorFor(key) && document.querySelector(`[data-field="${key}"]`))) && (
             <Notice>
@@ -252,7 +261,7 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
               )}
               {canEditNow && story && (
                 <div className="mt-3 flex flex-wrap gap-x-4 border-t border-border pt-2 text-[15px] font-semibold text-muted [&>button]:min-h-10 [&>button:hover]:text-foreground">
-                  {story.status === "IN_REVIEW" && <button type="button" onClick={() => step("withdraw", "Back to draft.")}>Back to draft</button>}
+                  {story.status === "IN_REVIEW" && <button type="button" onClick={() => (canPublish ? setAsking("changes") : step("withdraw", "Back to draft."))}>{canPublish ? "Request changes" : "Back to draft"}</button>}
                   {canPublish && isPublic && <button type="button" onClick={() => setAsking("unpublish")}>{status === "SCHEDULED" ? "Cancel schedule" : "Take off website"}</button>}
                   {canPublish && story.status !== "ARCHIVED" && <button type="button" onClick={() => setAsking("archive")}>Archive</button>}
                   <button type="button" onClick={() => setAsking("delete")}>Delete</button>
@@ -314,6 +323,12 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
       <ConfirmDialog open={asking === "unpublish"} busy={saving} title={status === "SCHEDULED" ? "Cancel the schedule?" : "Take this off the website?"} confirmLabel="Yes, make it a draft" onConfirm={() => step("unpublish", "It is a draft again and not on the website.")} onClose={() => setAsking(null)}>It becomes a draft again. Nothing is deleted.</ConfirmDialog>
       <ConfirmDialog open={asking === "archive"} busy={saving} title="Archive this story?" confirmLabel="Archive" onConfirm={() => step("archive", "Archived. You can publish it again any time.")} onClose={() => setAsking(null)}>It leaves the website and moves to Archived.</ConfirmDialog>
       <ConfirmDialog open={asking === "delete"} busy={saving} title="Delete this story?" confirmLabel="Move to trash" onConfirm={remove} onClose={() => setAsking(null)}>It moves to the trash{isPublic ? " and leaves the website" : ""}. An editor can restore it.</ConfirmDialog>
+      <ConfirmDialog open={asking === "changes"} busy={saving} title="Send back for changes?" confirmLabel="Send back" onConfirm={() => step("withdraw", "Sent back to the reporter with your note.", reviewNoteInput.trim())} onClose={() => setAsking(null)}>
+        <p className="mb-3">The story moves back to Draft with status Needs info.</p>
+        <Field label="Note for the reporter" htmlFor="review-note-input" hint="Optional. Leave empty to move back without a note.">
+          <Textarea id="review-note-input" rows={3} maxLength={2000} value={reviewNoteInput} onChange={(e) => setReviewNoteInput(e.target.value)} />
+        </Field>
+      </ConfirmDialog>
     </>
   );
 }

@@ -9,13 +9,16 @@ declare module "@auth/core/types" {
     user: {
       id: string;
       role: UserRole;
+      mustChangePassword?: boolean;
     } & DefaultSession["user"];
     accessToken?: string;
+    expired?: boolean;
   }
 
   interface User {
     id: string;
     role: UserRole;
+    mustChangePassword?: boolean;
     accessToken?: string;
     refreshToken?: string;
   }
@@ -25,7 +28,9 @@ declare module "@auth/core/jwt" {
   interface JWT {
     id: string;
     role: UserRole;
+    mustChangePassword?: boolean;
     accessToken?: string;
     refreshToken?: string;
+    lastActive?: number;
   }
 }

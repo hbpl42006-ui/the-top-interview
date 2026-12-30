@@ -37,7 +37,7 @@ SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 
 # Application definition
 INSTALLED_APPS = [
-    'django.contrib.admin',
+    'accounts.django_admin.SuperAdminConfig',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
@@ -64,6 +64,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'accounts.django_admin.DjangoAdminGate',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -129,6 +130,10 @@ PASSWORD_HASHERS = [
 
 # Custom User Model
 AUTH_USER_MODEL = 'accounts.User'
+
+# Django's own admin closes after 30 minutes without activity too.
+SESSION_COOKIE_AGE = 30 * 60
+SESSION_SAVE_EVERY_REQUEST = True
 
 AUTHENTICATION_BACKENDS = [
     'accounts.backends.NextAuthBackend',
@@ -204,13 +209,18 @@ REST_FRAMEWORK = {
         'submission': '10/hour',
         'track': '120/minute',
         'login': '10/minute',
+        'login_address': '30/minute',
     },
 }
 
 # SimpleJWT
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=60),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    # The website signs people out after 30 minutes without activity (src/auth.config.ts). The refresh token
+    # lives a little longer than that, because it is only renewed when the 10 minute access token runs out.
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=10),
+    'REFRESH_TOKEN_LIFETIME': timedelta(minutes=40),
+    # Changing a password signs out every other device.
+    'CHECK_REVOKE_TOKEN': True,
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Contact2, History, MailQuestion, Megaphone, Users } from "lucide-react";
+import { BarChart3, Contact2, History, MailQuestion, Megaphone, ServerCog, Users } from "lucide-react";
 import { AdminMain, AdminTopbar } from "@/components/admin/admin-topbar";
 import { can } from "@/lib/admin/roles";
 import { requireCapability } from "@/lib/admin/server";
@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/admin/inbox?tab=contact", label: "Contact messages", text: "Sent from the Contact page", icon: MailQuestion, needs: "moderation" },
   { href: "/admin/settings/activity", label: "Activity log", text: "Who published, edited or deleted what", icon: History, needs: "settings" },
   { href: "/admin/settings/analytics", label: "Analytics", text: "How to count visitors", icon: BarChart3, needs: "settings" },
+  { href: "/admin/settings/system", label: "System and security", text: "SMTP test email, integrations, and Django admin status", icon: ServerCog, needs: "settings" },
 ] as const;
 
 export default async function SettingsPage() {

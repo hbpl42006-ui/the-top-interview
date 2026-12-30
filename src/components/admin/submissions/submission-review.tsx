@@ -9,6 +9,7 @@ import { ReasonSelect } from "@/components/admin/submissions/submission-list";
 import { StatusPill } from "@/components/admin/status-pill";
 import { Button, buttonClass, Field, Notice, Panel, Select, Textarea } from "@/components/admin/ui";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { usePanel } from "@/components/admin/panel-context";
 import { cms, CmsError } from "@/lib/admin/client";
 import { REJECT_REASONS, SUBMISSION_TABS, type Submission } from "@/lib/admin/submissions";
 import { istDateTime } from "@/lib/admin/time";
@@ -19,6 +20,7 @@ const statusLabel = (status: string) => SUBMISSION_TABS.find((tab) => tab.key ==
 
 export function SubmissionReview({ submission: initial, people, canReject }: { submission: Submission; people: Named[]; canReject: boolean }) {
   const router = useRouter();
+  const { basePath } = usePanel();
   const [item, setItem] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<CmsError | null>(null);
@@ -55,7 +57,7 @@ export function SubmissionReview({ submission: initial, people, canReject }: { s
     setError(null);
     try {
       const { id } = await cms<{ id: string }>(`submissions/${item.id}/article`, "POST", { mediaIds });
-      router.push(`/admin/content/${id}`);
+      router.push(`${basePath}/content/${id}`);
     } catch (err) {
       setError(err as CmsError);
       setBusy(false);
@@ -65,7 +67,7 @@ export function SubmissionReview({ submission: initial, people, canReject }: { s
   return (
     <>
       <header className="sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-surface px-2 py-2 sm:gap-3 sm:px-6">
-        <Link href="/admin/submissions" aria-label="Back to submissions" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition hover:bg-surface-muted"><ArrowLeft size={21} /></Link>
+        <Link href={`${basePath}/submissions`} aria-label="Back to submissions" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm transition hover:bg-surface-muted"><ArrowLeft size={21} /></Link>
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-bold leading-tight">Submission #{item.ref}</h1>
           <p className="truncate text-sm leading-tight text-muted">{item.location}, {istDateTime(item.submittedAt)}</p>
@@ -80,7 +82,7 @@ export function SubmissionReview({ submission: initial, people, canReject }: { s
           {notice && <Notice tone="success">{notice}</Notice>}
           {item.replyWaiting && <Notice tone="success">The sender replied. Read the answer under Messages, then move this to Under review.</Notice>}
           {item.wasPublic && item.status !== "PUBLISHED" && <Notice tone="info">This was shown on the website before these checks existed. It is not public now. Check it like a new submission.</Notice>}
-          {item.duplicateOf && <Notice tone="info">Possible duplicate of <Link href={`/admin/submissions/${item.duplicateOf.id}`} className="font-semibold underline underline-offset-4">#{item.duplicateOf.ref}</Link>.</Notice>}
+          {item.duplicateOf && <Notice tone="info">Possible duplicate of <Link href={`${basePath}/submissions/${item.duplicateOf.id}`} className="font-semibold underline underline-offset-4">#{item.duplicateOf.ref}</Link>.</Notice>}
           {item.isLikelySpam && item.status === "NEW" && (
             <Notice tone="info">
               This looks like spam: {item.flags.filter((flag) => flag.key !== "accusation").map((flag) => flag.label.toLowerCase()).join(", ")}.{" "}
@@ -110,7 +112,7 @@ export function SubmissionReview({ submission: initial, people, canReject }: { s
               <Panel title="Article" action={<StatusPill status={item.article.displayStatus} />}>
                 <p className="break-words font-semibold">{item.article.title || "No title yet"}</p>
                 {item.status !== "PUBLISHED" && <p className="mt-1 text-[15px] text-muted">This submission becomes Published when the article goes live.</p>}
-                <Link href={`/admin/content/${item.article.id}`} className={buttonClass("secondary", "mt-3")}><PenLine size={18} aria-hidden /> Open the article</Link>
+                <Link href={`${basePath}/content/${item.article.id}`} className={buttonClass("secondary", "mt-3")}><PenLine size={18} aria-hidden /> Open the article</Link>
               </Panel>
             )}
             {item.nextStatuses.length > 0 && <StatusForm key={item.status} item={item} busy={busy} onSave={(body, done) => run("/status", "POST", body, done)} />}

@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import path, include
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -8,13 +9,21 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from django.db.models import Q
 from cms.public import search_stories
-from cms.throttles import LoginThrottle
+from accounts.security import record_success
+from cms.throttles import LoginAddressThrottle, LoginThrottle
 from media_content.views import due
 from media_content.models import PodcastEpisode
 from news.models import Reporter
 
+class LoginSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        record_success(self.user)
+        return data
+
 class LoginView(TokenObtainPairView):
-    throttle_classes = [LoginThrottle]
+    serializer_class = LoginSerializer
+    throttle_classes = [LoginThrottle, LoginAddressThrottle]
 
 class SearchView(APIView):
     permission_classes = []
@@ -47,6 +56,8 @@ urlpatterns = [
     path('api/submissions/', include('submissions.urls')),
     path('api/marketing/', include('marketing.urls')),
 
-    # Admin panel API: every endpoint checks the signed-in person's role
+    # Admin panel API: Super Admins only
     path('api/cms/', include('cms.urls')),
+    # Staff panel API: every endpoint checks the signed-in person's role
+    path('api/staff/', include('cms.staff_urls')),
 ]

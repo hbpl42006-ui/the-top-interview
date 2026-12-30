@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AdminBottomBar } from "@/components/admin/admin-bottom-bar";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
-import { requireStaff } from "@/lib/admin/server";
+import { IdleTimeout } from "@/components/admin/idle-timeout";
+import { PanelProvider } from "@/components/admin/panel-context";
+import { requireAdmin } from "@/lib/admin/server";
 
 export const metadata: Metadata = {
   title: { default: "Dashboard | The Top Interview Admin", template: "%s | The Top Interview Admin" },
@@ -9,15 +11,17 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  // The proxy (src/proxy.ts) already turns away visitors who are not signed in.
-  // This also checks that the account may use the admin and the login still works.
-  const { role } = await requireStaff();
+  // /admin is strictly for Super Admins. Proxy returns 403 and this double-checks on the server.
+  const { role } = await requireAdmin();
 
   return (
-    <div className="flex min-h-dvh bg-background">
-      <AdminSidebar role={role} />
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-      <AdminBottomBar role={role} />
-    </div>
+    <PanelProvider value={{ basePath: "/admin", apiBase: "/api/cms" }}>
+      <div className="flex min-h-dvh bg-background">
+        <AdminSidebar role={role} />
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        <AdminBottomBar role={role} />
+        <IdleTimeout />
+      </div>
+    </PanelProvider>
   );
 }

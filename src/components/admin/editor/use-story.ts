@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePanel } from "@/components/admin/panel-context";
 import { cms, CmsError } from "@/lib/admin/client";
 import { changedFields, toForm, type StoryForm } from "@/components/admin/editor/story-form";
 import type { Story, StoryType } from "@/lib/admin/types";
@@ -12,6 +13,7 @@ const AUTOSAVE_MS = 10_000;
  * Drafts save themselves; a story on the website changes only when asked.
  */
 export function useStory(type: StoryType, initial: Story | null, editable: boolean) {
+  const { basePath } = usePanel();
   const [story, setStory] = useState(initial);
   const [form, setForm] = useState<StoryForm>(() => toForm(initial));
   const [savedForm, setSavedForm] = useState<StoryForm>(form);
@@ -59,7 +61,7 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
         setSavedAt(new Date().toISOString());
         setError(null);
         // From now on a page reload opens the saved story instead of an empty form.
-        if (!now.story) window.history.replaceState(null, "", `/admin/content/${saved.id}`);
+        if (!now.story) window.history.replaceState(null, "", `${basePath}/content/${saved.id}`);
         return saved;
       } catch (err) {
         setError(err instanceof CmsError ? err : new CmsError("Could not save. Please try again.", 0));
@@ -72,7 +74,7 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
     const result = await attempt;
     running.current = null;
     return result;
-  }, [type]);
+  }, [type, basePath]);
 
   const isDraft = !story || story.status === "DRAFT" || story.status === "IN_REVIEW";
   const conflict = error?.status === 409;
@@ -108,7 +110,7 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
   }, [dirty, isDraft, conflict, save]);
 
   /** Runs a workflow step (publish, submit and so on) after saving. */
-  const changeStatus = useCallback(async (action: string, publishedAt?: string | null): Promise<Story | null> => {
+  const changeStatus = useCallback(async (action: string, publishedAt?: string | null, note?: string): Promise<Story | null> => {
     const unsaved = () => Object.keys(changedFields(latest.current.savedForm, latest.current.form)).length > 0;
     let saved = await save();
     // Something was typed during the save, so save that too.
@@ -120,7 +122,7 @@ export function useStory(type: StoryType, initial: Story | null, editable: boole
     }
     setSaving(true);
     try {
-      const next = await cms<Story>(`content/${saved.id}/status`, "POST", { action, ...(publishedAt ? { publishedAt } : {}) });
+      const next = await cms<Story>(`content/${saved.id}/status`, "POST", { action, ...(publishedAt ? { publishedAt } : {}), ...(note ? { note } : {}) });
       latest.current = { ...latest.current, story: next };
       setStory(next);
       setError(null);

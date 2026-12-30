@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Paperclip } from "lucide-react";
+import { usePanel } from "@/components/admin/panel-context";
 import { ConfirmDialog } from "@/components/admin/admin-modal";
 import { StatusPill } from "@/components/admin/status-pill";
 import { Button, EmptyState, Field, Notice, Select } from "@/components/admin/ui";
@@ -25,6 +26,7 @@ const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_9rem_9rem_3rem_7.5rem_7.5re
 
 export function SubmissionList({ rows, now, total, empty, people, canReject, canAssign }: { rows: SubmissionRow[]; now: number; total: number; empty: string; people: Named[]; canReject: boolean; canAssign: boolean }) {
   const router = useRouter();
+  const { basePath } = usePanel();
   const list = useRef<HTMLUListElement>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [asking, setAsking] = useState<BulkAction | null>(null);
@@ -121,7 +123,7 @@ export function SubmissionList({ rows, now, total, empty, people, canReject, can
               )}
               <div className={cn("min-w-0 flex-1", COLUMNS)}>
                 <div className="min-w-0">
-                  <Link data-row href={`/admin/submissions/${row.id}`} lang={textLang(row.preview)} className="line-clamp-2 break-words font-semibold leading-snug underline-offset-4 hover:underline">{row.preview || "No text"}</Link>
+                  <Link data-row href={`${basePath}/submissions/${row.id}`} lang={textLang(row.preview)} className="line-clamp-2 break-words font-semibold leading-snug underline-offset-4 hover:underline">{row.preview || "No text"}</Link>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-muted empty:hidden">
                     {row.replyWaiting && <span className={cn(TAG, "bg-green-600/10 text-green-800 dark:text-green-300")}>Sender replied</span>}
                     {row.duplicateOf && <span className={cn(TAG, "bg-marigold/20 text-foreground")}>Possible duplicate of #{row.duplicateOf.ref}</span>}

@@ -94,7 +94,7 @@ export function TeamManager({ rows }: { rows: TeamRow[] }) {
   return <ResourceManager rows={rows} config={team} />;
 }
 
-export interface UserRow { id: string; name: string; email: string; role: UserRole; is_active: boolean; reporterName: string }
+export interface UserRow { id: string; name: string; email: string; role: UserRole; is_active: boolean; reporterName: string; mustChangePassword?: boolean; locked?: boolean }
 
 const MAIN_ROLES: UserRole[] = ["SUPER_ADMIN", "EDITOR", "REPORTER", "VIEWER"];
 const OLDER_ROLES: UserRole[] = ["ADMIN", "VIDEO_EDITOR", "PODCAST_MANAGER", "MODERATOR", "USER"];
@@ -106,10 +106,10 @@ const users: ResourceConfig<UserRow> = {
   subtitle: (row) => (
     <>
       {row.email}
-      <span className="block">{ROLE_LABELS[row.role]}: {ROLE_HELP[row.role]}{row.role === "REPORTER" && !row.reporterName && ". Not linked to a reporter page yet"}</span>
+      <span className="block">{ROLE_LABELS[row.role]}: {ROLE_HELP[row.role]}{row.role === "REPORTER" && !row.reporterName && ". Not linked to a reporter page yet"}{row.mustChangePassword ? ". Must change password on next login" : ""}</span>
     </>
   ),
-  status: (row) => (row.is_active ? undefined : "INACTIVE"),
+  status: (row) => (row.locked ? "LOCKED" : row.is_active ? undefined : "INACTIVE"),
   defaults: { role: "REPORTER", is_active: true },
   fields: [
     { name: "name", label: "Full name", required: true },

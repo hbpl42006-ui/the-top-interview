@@ -7,6 +7,7 @@ import { ImageOff } from "lucide-react";
 import { ConfirmDialog } from "@/components/admin/admin-modal";
 import { StatusPill } from "@/components/admin/status-pill";
 import { Button, EmptyState, Notice, Select } from "@/components/admin/ui";
+import { usePanel } from "@/components/admin/panel-context";
 import { cms } from "@/lib/admin/client";
 import { istDateTime } from "@/lib/admin/time";
 import { STORY_TYPES, type Named, type StoryRow } from "@/lib/admin/types";
@@ -23,6 +24,7 @@ const count = (n: number) => (n === 1 ? "1 story" : `${n} stories`);
 
 export function ContentList({ rows, total, filtered, inTrash, categories, canPublish, canWrite }: { rows: StoryRow[]; total: number; filtered: boolean; inTrash: boolean; categories: Named[]; canPublish: boolean; canWrite: boolean }) {
   const router = useRouter();
+  const { basePath } = usePanel();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [asking, setAsking] = useState<BulkAction | null>(null);
   const [categoryId, setCategoryId] = useState("");
@@ -61,7 +63,7 @@ export function ContentList({ rows, total, filtered, inTrash, categories, canPub
     if (filtered) return <EmptyState title="No story matches">Try another word, or clear the filters.</EmptyState>;
     return (
       <EmptyState title="No stories yet">
-        {canWrite ? <Link href="/admin/content/new" className="font-semibold text-accent underline underline-offset-4">Write the first one</Link> : "Stories show here once someone writes one."}
+        {canWrite ? <Link href={`${basePath}/content/new`} className="font-semibold text-accent underline underline-offset-4">Write the first one</Link> : "Stories show here once someone writes one."}
       </EmptyState>
     );
   }
@@ -75,7 +77,7 @@ export function ContentList({ rows, total, filtered, inTrash, categories, canPub
           {result.failed.length > 0 && (
             <>
               <p className="font-semibold">Not done for {count(result.failed.length)}:</p>
-              <ul className="list-disc pl-5">{result.failed.map((row) => <li key={row.id}><Link href={`/admin/content/${row.id}`} className="font-semibold underline underline-offset-4">{row.title}</Link>: {row.reason}</li>)}</ul>
+              <ul className="list-disc pl-5">{result.failed.map((row) => <li key={row.id}><Link href={`${basePath}/content/${row.id}`} className="font-semibold underline underline-offset-4">{row.title}</Link>: {row.reason}</li>)}</ul>
             </>
           )}
         </Notice>
@@ -120,7 +122,7 @@ export function ContentList({ rows, total, filtered, inTrash, categories, canPub
             )}
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
-                {inTrash ? <p className="font-semibold">{row.title || "Untitled"}</p> : <Link href={`/admin/content/${row.id}`} className="line-clamp-2 break-words font-semibold leading-snug underline-offset-4 hover:underline">{row.title || row.titleHi || "Untitled"}</Link>}
+                {inTrash ? <p className="font-semibold">{row.title || "Untitled"}</p> : <Link href={`${basePath}/content/${row.id}`} className="line-clamp-2 break-words font-semibold leading-snug underline-offset-4 hover:underline">{row.title || row.titleHi || "Untitled"}</Link>}
                 {!inTrash && <StatusPill status={row.displayStatus} />}
               </div>
               <p className="mt-1 text-[15px] text-muted">

@@ -1,5 +1,5 @@
 import { can } from "@/lib/admin/roles";
-import { cmsGet, cmsList } from "@/lib/admin/server";
+import { cmsGet, cmsList, staffGet, staffList } from "@/lib/admin/server";
 import type { Named, StateRow } from "@/lib/admin/types";
 import type { UserRole } from "@/types/domain";
 
@@ -11,13 +11,15 @@ export interface EditorOptions {
   me: { id: string; name: string; reporter: Named | null };
 }
 
-export async function loadEditorOptions(role: UserRole): Promise<EditorOptions> {
+export async function loadEditorOptions(role: UserRole, panel: "admin" | "staff" = "admin"): Promise<EditorOptions> {
+  const get = panel === "staff" ? staffGet : cmsGet;
+  const list = panel === "staff" ? staffList : cmsList;
   const writes = can(role, "content.write");
   const [me, categories, states, reporters] = await Promise.all([
-    cmsGet<EditorOptions["me"]>("me/"),
-    writes ? cmsList<Named>("categories/") : [],
-    writes ? cmsList<StateRow>("states/") : [],
-    can(role, "content.publish") ? cmsList<Named>("reporters/") : [],
+    get<EditorOptions["me"]>("me/"),
+    writes ? list<Named>("categories/") : [],
+    writes ? list<StateRow>("states/") : [],
+    can(role, "content.publish") ? list<Named>("reporters/") : [],
   ]);
   return { me, categories, states, reporters };
 }

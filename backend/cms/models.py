@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
+from submissions.storage import private_storage
+
 
 class StoryType(models.TextChoices):
     NEWS = 'NEWS', 'News'
@@ -58,6 +60,9 @@ class Content(models.Model):
     metaDescription = models.CharField(max_length=320, blank=True)
     ogImage = models.CharField(max_length=1024, blank=True)
 
+    # What an editor asked the reporter to change. Emptied when the story is sent again or published.
+    reviewNote = models.TextField(blank=True)
+
     extra = models.JSONField(default=dict, blank=True)
     views = models.IntegerField(default=0)
     readMinutes = models.IntegerField(default=1)
@@ -90,7 +95,9 @@ class Content(models.Model):
 
     @property
     def display_status(self):
-        return 'SCHEDULED' if self.is_scheduled else self.status
+        if self.is_scheduled:
+            return 'SCHEDULED'
+        return 'NEEDS_INFO' if self.status == StoryStatus.DRAFT and self.reviewNote else self.status
 
     @property
     def primary_city(self):
@@ -113,8 +120,36 @@ class ContentLocation(models.Model):
         constraints = [models.UniqueConstraint(fields=['content', 'city'], name='content_city_unique')]
 
 
+class MediaAsset(models.Model):
+    """
+    A photo in the media library. `url` is the public copy without camera details.
+    The original stays in private storage and leaves it only through a signed link.
+    """
+    id = models.CharField(max_length=30, primary_key=True, default=cuid.cuid)
+    url = models.CharField(max_length=1024)
+    original = models.FileField(storage=private_storage, upload_to='library/%Y/%m', max_length=255)
+    name = models.CharField(max_length=255)
+    alt = models.CharField(max_length=300, blank=True)
+    mimeType = models.CharField(max_length=40)
+    size = models.PositiveIntegerField()
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    uploadedBy = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, db_column='uploadedById', related_name='+')
+    createdAt = models.DateTimeField(default=timezone.now)
+    # Hidden from the library. The files stay, because stories may use them.
+    hiddenAt = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'MediaAsset'
+        ordering = ['-createdAt', '-id']
+        indexes = [models.Index(fields=['-createdAt'], name='media_recent_idx')]
+
+    def __str__(self):
+        return self.name
+
+
 class AuditLog(models.Model):
-    """Who did what in the admin. Keeps the name so the entry survives a deleted account."""
+    """Who did what in the admin and staff panels. Keeps the name so the entry survives a deleted account."""
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, db_column='userId', related_name='+')
     userName = models.CharField(max_length=255)

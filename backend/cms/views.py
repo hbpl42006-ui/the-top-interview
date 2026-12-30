@@ -1,5 +1,9 @@
+import os
 from datetime import timedelta
 
+import cloudinary
+from django.conf import settings
+from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, Max, ProtectedError, Q
 from django.utils import timezone
@@ -11,7 +15,8 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.models import User
+from accounts import security
+from accounts.models import Notification, User
 from core.models import AnalyticsEvent, Category, State
 from marketing.models import Advertisement
 from media_content.models import Podcast, PodcastEpisode, Video
@@ -37,12 +42,13 @@ def workflow_response(error, code=status.HTTP_400_BAD_REQUEST):
 
 
 class MeView(APIView):
-    permission_classes = [perms.IsStaffMember]
+    permission_classes = [perms.IsStaffAccount]
 
     def get(self, request):
         reporter = Reporter.objects.filter(user=request.user).first()
         return Response({
             'id': request.user.id, 'name': request.user.name, 'email': request.user.email, 'role': request.user.role,
+            'mustChangePassword': request.user.mustChangePassword,
             'can': sorted(perms.ROLE_CAPS.get(request.user.role, set())),
             'reporter': {'id': reporter.id, 'name': reporter.name} if reporter else None,
         })
@@ -72,7 +78,9 @@ class ContentViewSet(viewsets.ModelViewSet):
         now = timezone.now()
         wanted = params.get('status', '')
         queryset = queryset.filter(deletedAt__isnull=wanted != 'TRASH')
-        if wanted == 'SCHEDULED':
+        if wanted == 'NEEDS_INFO':
+            queryset = queryset.filter(status=StoryStatus.DRAFT).exclude(reviewNote='')
+        elif wanted == 'SCHEDULED':
             queryset = queryset.filter(status=StoryStatus.PUBLISHED, publishedAt__gt=now)
         elif wanted == 'PUBLISHED':
             queryset = queryset.filter(status=StoryStatus.PUBLISHED).exclude(publishedAt__gt=now)
@@ -84,6 +92,10 @@ class ContentViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(category_id=params['category'])
         if params.get('reporter'):
             queryset = queryset.filter(reporter_id=params['reporter'])
+        if params.get('mine') == 'true':
+            queryset = queryset.owned_by(self.request.user)
+        if params.get('hasVideo') == 'true':
+            queryset = queryset.filter(extra__videoUrl__startswith='http')
         if params.get('needsImage') == 'true':
             queryset = queryset.filter(Q(image='') | Q(image__contains='picsum.photos')).exclude(status=StoryStatus.ARCHIVED)
         # "date" is the publish date for published stories and the last edit for the rest.
@@ -121,6 +133,8 @@ class ContentViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def perform_create(self, serializer):
+        if serializer.validated_data['type'] == StoryType.SPECIAL_REPORT and not perms.has_cap(self.request.user, perms.CONTENT_PUBLISH):
+            raise PermissionDenied('Only an editor can start a special report.')
         forced = self.check_reporter_fields(serializer)
         content = serializer.save(createdBy=self.request.user, **forced)
         services.log(self.request.user, 'created', content)
@@ -180,8 +194,9 @@ class ContentViewSet(viewsets.ModelViewSet):
         if name not in services.REPORTER_ACTIONS and not perms.has_cap(request.user, perms.CONTENT_PUBLISH):
             raise PermissionDenied('Only an editor can do this. Send the story for review instead.')
         publish_at = self.read_publish_at(request)
+        note = str(request.data.get('note') or '').strip()[:2000] if perms.has_cap(request.user, perms.CONTENT_PUBLISH) else ''
         try:
-            services.change_status(content, name, request.user, publish_at)
+            services.change_status(content, name, request.user, publish_at, note)
         except services.WorkflowError as error:
             return workflow_response(error)
         return Response(self.get_serializer(self.get_queryset().get(pk=content.pk)).data)
@@ -353,6 +368,13 @@ class UserAdminViewSet(AuditedViewSet):
             raise ValidationError({'detail': 'You cannot delete your own account.'})
         super().perform_destroy(instance)
 
+    @action(detail=True, methods=['post'])
+    def unlock(self, request, pk=None):
+        person = self.get_object()
+        security.unlock(person)
+        services.log(request.user, 'unlocked', person)
+        return Response(self.get_serializer(person).data)
+
 
 class NoCreateViewSet(
     mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet,
@@ -439,7 +461,7 @@ class VideoAdminViewSet(AuditedViewSet):
     Changes to videos that YouTube sync brings in. A row here overrides the synced
     video with the same YouTube id: its title, category, or whether it is shown.
     """
-    permission_classes = [perms.requires(perms.VIDEOS, read=perms.MEDIA_VIEW)]
+    permission_classes = [perms.requires(perms.VIDEOS, read=perms.VIDEOS_VIEW)]
     serializer_class = s.VideoAdminSerializer
     queryset = Video.objects.order_by('-publishedAt')
 
@@ -461,6 +483,46 @@ class AuditLogView(mixins.ListModelMixin, viewsets.GenericViewSet):
     filter_backends = []
     serializer_class = s.AuditLogSerializer
     queryset = AuditLog.objects.all()
+
+
+class AlertsView(APIView):
+    """Security notices for the Super Admin who is signed in."""
+    permission_classes = [perms.requires(perms.USERS)]
+
+    def get(self, request):
+        locked = User.objects.filter(lockedUntil__gt=timezone.now()).order_by('lockedUntil')
+        notices = Notification.objects.filter(user=request.user, read=False).order_by('-createdAt')[:10]
+        return Response({
+            'notices': [{'id': n.pk, 'title': n.title, 'body': n.body, 'createdAt': n.createdAt} for n in notices],
+            'locked': [{'id': u.pk, 'name': u.name, 'email': u.email, 'lockedUntil': u.lockedUntil} for u in locked],
+        })
+
+    def post(self, request):
+        Notification.objects.filter(user=request.user, read=False).update(read=True)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SystemView(APIView):
+    """Which outside services are set up. Says yes or no and never shows a key."""
+    permission_classes = [perms.requires(perms.SETTINGS)]
+
+    def get(self, request):
+        return Response({
+            'email': bool(settings.EMAIL_HOST), 'emailFrom': settings.DEFAULT_FROM_EMAIL, 'cloudinary': bool(cloudinary.config().cloud_name),
+            'virusScan': bool(os.getenv('CLAMAV_HOST')), 'proxySecret': bool(os.getenv('PROXY_SHARED_SECRET')),
+            'djangoAdmin': bool(os.getenv('DJANGO_ADMIN_ALLOWED_IPS', '').strip()), 'debug': settings.DEBUG,
+        })
+
+    def post(self, request):
+        """Sends a test email to the person who asks for it."""
+        if not settings.EMAIL_HOST:
+            raise ValidationError({'detail': 'Email is not set up on the server yet.'})
+        try:
+            send_mail('Test email from The Top Interview', 'Email works.', None, [request.user.email])
+        except Exception as error:
+            raise ValidationError({'detail': f'The mail server did not accept it ({type(error).__name__}). Check the EMAIL settings on the server.'}) from error
+        services.log(request.user, 'sent a test email to', request.user)
+        return Response({'detail': f'Sent to {request.user.email}.'})
 
 
 class DashboardView(APIView):
@@ -489,7 +551,7 @@ class DashboardView(APIView):
                 key: {'count': rows.count(), 'items': s.ContentListSerializer(rows[:5], many=True, context={'request': request}).data}
                 for key, rows in groups.items()
             }
-            activity = AuditLog.objects.all()
+            activity = AuditLog.objects.exclude(action='signed in')
             if not perms.has_cap(user, perms.CONTENT_PUBLISH):
                 activity = activity.filter(user=user) if not sees_all else activity.filter(objectType='Content')
             elif not perms.has_cap(user, perms.SETTINGS):

@@ -63,7 +63,7 @@ class ContentModelTests(CmsTestCase):
 
 
 class EditorApiTests(CmsTestCase):
-    url = '/api/cms/content/'
+    url = '/api/staff/content/'
 
     def test_create_makes_a_draft_and_a_free_slug(self):
         client = self.as_role('EDITOR')
@@ -152,7 +152,7 @@ class DashboardTests(CmsTestCase):
         self.make('r1', status='IN_REVIEW')
         now = timezone.now()
         self.make('s1', status='PUBLISHED', publishedAt=now + timedelta(minutes=5))
-        data = self.as_role('EDITOR').get('/api/cms/dashboard/', {'dayStart': (now - timedelta(hours=1)).isoformat()}).data
+        data = self.as_role('SUPER_ADMIN').get('/api/cms/dashboard/', {'dayStart': (now - timedelta(hours=1)).isoformat()}).data
         counts = {key: value['count'] for key, value in data['content'].items()}
         self.assertEqual(counts, {'inReview': 1, 'drafts': 2, 'scheduledToday': 1, 'needsImage': 1})
         self.assertEqual(data['analytics'], {'connected': False})
@@ -163,5 +163,5 @@ class DashboardTests(CmsTestCase):
         event = AnalyticsEvent.objects.get()
         self.assertNotIn('203.0.113.9', str(event.__dict__))
         self.assertEqual(self.client.post('/api/core/track/', {'path': 'https://evil.test'}, format='json').status_code, 400)
-        analytics = self.as_role('EDITOR').get('/api/cms/dashboard/').data['analytics']
+        analytics = self.as_role('SUPER_ADMIN').get('/api/cms/dashboard/').data['analytics']
         self.assertEqual((analytics['views'], analytics['dailyVisitors']), (1, 1))

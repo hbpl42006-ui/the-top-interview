@@ -6,7 +6,7 @@ from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
-from .models import AuditLog, Content, StoryStatus
+from .models import AuditLog, Content, MediaAsset, StoryStatus
 from .text import html_to_text, make_slug
 
 NEWSROOM_ZONE = ZoneInfo('Asia/Kolkata')
@@ -85,7 +85,7 @@ REPORTER_ACTIONS = {'submit', 'withdraw'}
 
 
 @transaction.atomic
-def change_status(content, action, user, publish_at=None):
+def change_status(content, action, user, publish_at=None, note=''):
     from submissions.workflow import check_article, mark_published, publish_files  # it imports this module too
     allowed_from, target, word = TRANSITIONS[action]
     if content.deletedAt:
@@ -99,6 +99,8 @@ def change_status(content, action, user, publish_at=None):
         ensure_publishable(content)
         check_article(content)
         publish_files(content)
+        # A description written in the story is useful the next time someone picks this photo.
+        MediaAsset.objects.filter(url=content.image, alt='').update(alt=content.imageAlt)
         was_scheduled = content.is_scheduled
         if publish_at:
             content.publishedAt = publish_at
@@ -107,8 +109,11 @@ def change_status(content, action, user, publish_at=None):
         if content.is_scheduled or content.publishedAt > now:
             word = 'scheduled'
     content.status = target
+    content.reviewNote = note if action == 'withdraw' else ''
+    if content.reviewNote:
+        word = 'asked for changes to'
     content.updatedAt = now
-    content.save(update_fields=['status', 'publishedAt', 'updatedAt', 'image', 'ogImage', 'body', 'extra'])
+    content.save(update_fields=['status', 'reviewNote', 'publishedAt', 'updatedAt', 'image', 'ogImage', 'body', 'extra'])
     detail = f"For {content.publishedAt.astimezone(NEWSROOM_ZONE):%d %b %Y, %I:%M %p}" if word == 'scheduled' else ''
     log(user, word, content, detail=detail)
     submission = getattr(content, 'submission', None)

@@ -87,7 +87,7 @@ class PublicVisibilityTests(CmsTestCase):
 class PreviewTests(CmsTestCase):
     def test_preview_needs_a_valid_signed_token(self):
         story = self.make()
-        token = self.as_role('REPORTER').get(f'/api/cms/content/{story.pk}/preview-token/').data['token']
+        token = self.as_role('REPORTER').get(f'/api/staff/content/{story.pk}/preview-token/').data['token']
         self.as_role(None)
         response = self.client.get('/api/cms/preview/', {'token': token})
         self.assertEqual((response.status_code, response.data['story']['slug'], response['Cache-Control']), (200, 'story', 'no-store'))
@@ -98,7 +98,7 @@ class PreviewTests(CmsTestCase):
 
     def test_other_reporters_cannot_make_a_token(self):
         story = self.make(reporter=self.other_reporter)
-        self.assertEqual(self.as_role('REPORTER').get(f'/api/cms/content/{story.pk}/preview-token/').status_code, 404)
+        self.assertEqual(self.as_role('REPORTER').get(f'/api/staff/content/{story.pk}/preview-token/').status_code, 404)
 
 
 class PublicFormTests(CmsTestCase):

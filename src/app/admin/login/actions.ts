@@ -8,7 +8,12 @@ export async function authenticate(_prevState: string | undefined, formData: For
   const password = String(formData.get("password") || "");
   const callbackUrl = String(formData.get("callbackUrl") || "");
 
-  const redirectTo = /^\/admin(\/|\?|$)/.test(callbackUrl) ? callbackUrl : "/admin";
+  // Return to /admin/login so the Server Component can redirect by role,
+  // unless an explicit safe /staff or /admin callback URL was requested.
+  const hasSafeTarget = /^\/(admin|staff)(\/|\?|$)/.test(callbackUrl) && !/^\/(admin|staff)\/login/.test(callbackUrl);
+  const redirectTo = hasSafeTarget
+    ? `/admin/login?callbackUrl=${encodeURIComponent(callbackUrl)}`
+    : "/admin/login";
 
   try {
     await signIn("credentials", { email, password, redirectTo });
@@ -16,12 +21,12 @@ export async function authenticate(_prevState: string | undefined, formData: For
     if (err instanceof AuthError) {
       switch (err.type) {
         case "CredentialsSignin":
-          return "The email or password is not right. After many wrong tries, wait a minute and try again.";
+          return "The email or password is not right. After repeated wrong tries, the account locks for 15 minutes.";
         default:
           return "Something went wrong. Please try again.";
       }
     }
-    // signIn's redirect throws a special Next.js redirect error — let it propagate.
+    // signIn's redirect throws a special Next.js redirect error.
     throw err;
   }
 }
