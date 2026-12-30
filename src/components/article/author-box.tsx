@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import Link from "next/link";
 import { MapPin, Mail } from "lucide-react";
 import { FaXTwitter, FaInstagram } from "react-icons/fa6";

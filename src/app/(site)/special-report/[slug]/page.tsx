@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { MapPin, Clock } from "lucide-react";
 import { getSpecialReportBySlug } from "@/lib/data/specialReports";
@@ -63,7 +63,7 @@ export default async function SpecialReportPage({ params, searchParams }: StoryP
         ])}
       />
       <div className="relative h-[50vh] min-h-[360px] w-full overflow-hidden">
-        <Image src={report.image} alt={report.imageAlt || report.title} fill preload className="object-cover" sizes="100vw" />
+        <Image src={report.image} alt={report.imageAlt || report.title} fill preload dark className="object-cover" sizes="100vw" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/60 to-black/30" />
         <Container className="relative flex h-full flex-col justify-end pb-10">
           <span className="mb-3 text-sm font-bold text-accent">

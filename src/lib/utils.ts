@@ -5,9 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** The server runs in UTC, so every date on the site names the zone. */
+const IST = "Asia/Kolkata";
+
 export function formatDate(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString("en-IN", {
+    timeZone: IST,
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -17,10 +21,11 @@ export function formatDate(iso: string): string {
 export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   return `${d.toLocaleDateString("en-IN", {
+    timeZone: IST,
     day: "numeric",
     month: "short",
     year: "numeric",
-  })}, ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`;
+  })}, ${d.toLocaleTimeString("en-IN", { timeZone: IST, hour: "2-digit", minute: "2-digit" })}`;
 }
 
 export function timeAgo(iso: string): string {

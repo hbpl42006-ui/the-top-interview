@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { getAllSpecialReports } from "@/lib/data/specialReports";
@@ -31,7 +31,7 @@ export default async function SpecialReportsPage() {
           {specialReports.map((r) => (
             <Link key={r.slug} href={`/special-report/${r.slug}`} className="group">
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg">
-                <Image src={r.image} alt={r.title} fill className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 1024px) 100vw, 50vw" />
+                <Image src={r.image} alt={r.title} fill dark className="object-cover transition duration-500 group-hover:scale-105" sizes="(max-width: 1024px) 100vw, 50vw" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6">
                   <p className="mb-2 text-sm font-semibold text-accent">{r.location}</p>

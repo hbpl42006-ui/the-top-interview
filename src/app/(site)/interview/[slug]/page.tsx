@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { Clock } from "lucide-react";
 import { getInterviewBySlug, getRelatedInterviews } from "@/lib/data/interviews";

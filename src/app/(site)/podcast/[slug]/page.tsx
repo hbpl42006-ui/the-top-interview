@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata, JsonLd, podcastEpisodeSchema } from "@/lib/seo";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { Music2, Apple } from "lucide-react";
 import { FaYoutube } from "react-icons/fa6";

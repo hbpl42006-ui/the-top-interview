@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import { notFound } from "next/navigation";
 import { MapPin, Clock, RefreshCcw } from "lucide-react";
 import { getArticleBySlug, getRelatedArticles } from "@/lib/data/news";

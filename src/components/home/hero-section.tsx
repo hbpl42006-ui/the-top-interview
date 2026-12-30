@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import Link from "next/link";
 import { Container } from "@/components/ui/container";
 import { NewsCard } from "@/components/cards/news-card";

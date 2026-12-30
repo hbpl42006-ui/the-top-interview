@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import Image from "next/image";
+import Image from "@/components/ui/safe-image";
 import Link from "next/link";
 import {
   MapPin,
@@ -107,6 +107,7 @@ export default async function AboutPage() {
             src={thumb("about-hero-interview", 1600, 800)}
             alt="A reporter conducting an on-location interview"
             fill
+            dark
             priority
             className="object-cover opacity-60"
             sizes="100vw"
