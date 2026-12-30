@@ -14,9 +14,9 @@ const CONTENT_LABELS: Record<string, NewsArticle["contentLabel"]> = {
   SPONSORED: "Sponsored",
 };
 
-const BREAKING_MS = 24 * 60 * 60 * 1000;
+const BREAKING_MS = 6 * 60 * 60 * 1000;
 
-/** "Breaking" ends by itself 24 hours after publishing, even if the editor's switch stays on. */
+/** "Breaking" ends by itself 6 hours after publishing, even if the editor's switch stays on. */
 function isBreakingNow(a: any): boolean {
   const age = Date.now() - new Date(a.publishedAt).getTime();
   return Boolean(a.isBreaking && a.publishedAt) && age >= 0 && age < BREAKING_MS;
@@ -85,7 +85,7 @@ export async function getNewsFromReaders(limit = 6): Promise<NewsArticle[]> {
   }
 }
 
-/** Breaking stories of the last 24 hours, newest first. Often empty, and then the strip is hidden. */
+/** Breaking stories of the last 6 hours, newest first. Often empty, and then the strip is hidden. */
 export async function getBreakingNews(): Promise<NewsArticle[]> {
   try {
     const data = await fetchApi<any>('/api/news/articles/?isBreaking=true');

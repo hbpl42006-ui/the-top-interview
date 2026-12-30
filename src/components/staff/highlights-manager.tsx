@@ -62,7 +62,7 @@ export function HighlightsManager({
         />
         <HighlightSection
           title="Breaking news ticker"
-          description="Shown in the scrolling Breaking strip below the header for 24 hours after publishing."
+          description="Shown in the scrolling Breaking strip below the header for 6 hours after publishing."
           rows={data.isBreaking}
           candidates={candidates.filter((s) => !data.isBreaking.some((f) => f.id === s.id))}
           selected={pickBreaking}
