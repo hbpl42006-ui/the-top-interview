@@ -21,7 +21,7 @@ export const en: Dictionary = {
     news: "News",
     videos: "Videos",
     podcasts: "Podcasts",
-    search: "Search",
+    sendNews: "Send News",
   },
   breakingTicker: { label: "Breaking" },
   searchOverlay: {
@@ -39,13 +39,6 @@ export const en: Dictionary = {
     subscribe: "Subscribe",
     subscribing: "...",
     subscribed: "You're subscribed. Watch your inbox.",
-  },
-  floatingTip: {
-    button: "Send Us News",
-    eyebrow: "Public Voice",
-    heading: "Send Us News",
-    description: "Share a tip, local issue, or story idea directly with our editorial desk.",
-    close: "Close",
   },
   footer: {
     tagline: "News From The Ground. Voices That Matter.",
@@ -79,7 +72,8 @@ export const en: Dictionary = {
     readFullStory: "Read Full Story",
     allEpisodes: "All Episodes",
     allReports: "All Reports",
-    moreTopStories: "More Top Stories",
+    filePhoto: "File photo",
+    photoBy: "Photo",
     groundReportTag: "🔴 Ground Report",
     allFilter: "All",
     nothingYet: "No stories here yet. Please check back soon.",
@@ -111,6 +105,8 @@ export const en: Dictionary = {
   },
   pagination: { pageLabel: "Page", ofLabel: "of" },
   home: {
+    areas: { label: "Choose your area", all: "All" },
+    hero: { interview: "Interview", podcast: "Podcast" },
     fromTheGround: {
       eyebrow: "From The Ground",
       quote: "“We visited the location to understand what is really happening.”",

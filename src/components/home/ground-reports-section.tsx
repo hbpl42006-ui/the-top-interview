@@ -4,13 +4,15 @@ import { ArrowRight, Play } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { getLatestGroundReports } from "@/lib/data/groundReports";
 import { formatDate, textLang } from "@/lib/utils";
+import { getHero } from "@/lib/data/hero";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 /** Signature band: the newest ground report large, the next ones beside it. */
 export async function GroundReportsSection() {
   const dict = getDictionary(await getLocale());
   const d = dict.home.groundReportSection;
-  const [lead, ...rest] = await getLatestGroundReports(4);
+  const [{ shown }, reports] = await Promise.all([getHero(), getLatestGroundReports(5)]);
+  const [lead, ...rest] = reports.filter((r) => !shown.has(`/ground-report/${r.slug}`)).slice(0, 4);
   if (!lead) return null;
 
   return (

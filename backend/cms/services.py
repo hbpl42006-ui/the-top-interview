@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 from django.core import signing
 from django.db import transaction
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from .models import AuditLog, Content, MediaAsset, StoryStatus
 from .text import html_to_text, make_slug
@@ -120,6 +121,27 @@ def change_status(content, action, user, publish_at=None, note=''):
     if submission and submission.status == 'VERIFIED' and content.is_live:
         mark_published(submission, user)
     return content
+
+
+def set_breaking(content, on):
+    """Marking it again after the time is over starts a new six hours."""
+    if on and not content.still_breaking:
+        content.extra = {**content.extra, 'breakingAt': timezone.now().isoformat()}
+    content.isBreaking = on
+
+
+def set_hero(content, on):
+    """`extra` may already hold the times the editor chose; an end that has passed belongs to an earlier turn."""
+    was_hero = content.still_hero
+    content.isFeatured = on
+    if on and (not was_hero or not content.still_hero):
+        times = {key: content.extra.get(key) for key in ('heroFrom', 'heroUntil')}
+        content.extra = {k: v for k, v in content.extra.items() if k not in times}
+        end = parse_datetime(str(times['heroUntil'] or ''))
+        if end and end > timezone.now():
+            content.extra.update({k: v for k, v in times.items() if v})
+        elif content.is_live:
+            content.extra['heroFrom'] = timezone.now().isoformat()
 
 
 def slug_taken(story_type, slug, exclude_id=None):

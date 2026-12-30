@@ -5,6 +5,8 @@ import { MapPin, Clock, RefreshCcw } from "lucide-react";
 import { getArticleBySlug, getRelatedArticles } from "@/lib/data/news";
 import { getStoryReporter } from "@/lib/data/reporters";
 import { PREVIEW_METADATA, PreviewBanner, PreviewExpired, type StoryPageProps } from "@/components/article/preview";
+import { PhotoCaption } from "@/components/article/photo-caption";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -130,6 +132,7 @@ export default async function NewsArticlePage({ params, searchParams }: StoryPag
         <div className="relative mt-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
           <Image src={article.image} alt={article.imageAlt || article.headline} fill preload unoptimized={article.image.includes("/api/submissions/media/")} className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
         </div>
+        <PhotoCaption photo={article} dict={getDictionary(await getLocale())} className="mt-2" />
 
       </Container>
 

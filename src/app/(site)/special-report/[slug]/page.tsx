@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { MapPin, Clock } from "lucide-react";
 import { getSpecialReportBySlug } from "@/lib/data/specialReports";
 import { PREVIEW_METADATA, PreviewBanner, PreviewExpired, type StoryPageProps } from "@/components/article/preview";
+import { PhotoCaption } from "@/components/article/photo-caption";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { Container } from "@/components/ui/container";
 import { ArticleBody } from "@/components/article/article-body";
 import { ShareButtons } from "@/components/article/share-buttons";
@@ -88,6 +90,7 @@ export default async function SpecialReportPage({ params, searchParams }: StoryP
       </div>
 
       <Container className="max-w-3xl py-10">
+        <PhotoCaption photo={report} dict={getDictionary(await getLocale())} className="mb-6" />
         <ShareButtons title={report.title} path={`/special-report/${report.slug}`} />
 
         {report.timeline.length > 0 && (

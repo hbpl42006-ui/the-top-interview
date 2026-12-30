@@ -281,6 +281,17 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
                     <Input id="story-alt" maxLength={300} value={form.imageAlt} onChange={(event) => update({ imageAlt: event.target.value })} />
                   </Field>
                 </Anchor>
+                {type !== "INTERVIEW" && (
+                  <>
+                    <Toggle label="File photo (फाइल फोटो)" hint="For an old or symbolic photo. Readers see this under the photo." checked={form.extra.filePhoto ?? false} onChange={(filePhoto) => update({ extra: { ...form.extra, filePhoto } })} />
+                    <Field label="Photo caption (optional)" htmlFor="story-caption" hint="Shown under the photo on the story page">
+                      <Textarea id="story-caption" rows={2} maxLength={300} lang={textLang(form.extra.imageCaption ?? "")} value={form.extra.imageCaption ?? ""} onChange={(event) => update({ extra: { ...form.extra, imageCaption: event.target.value } })} />
+                    </Field>
+                    <Field label="Photo by (optional)" htmlFor="story-credit" hint="The photographer or source. Photos from Wikimedia need the name and the licence.">
+                      <Input id="story-credit" maxLength={200} value={form.extra.imageCredit ?? ""} onChange={(event) => update({ extra: { ...form.extra, imageCredit: event.target.value } })} />
+                    </Field>
+                  </>
+                )}
               </div>
             </Panel>
 
@@ -310,8 +321,15 @@ export function StoryEditor({ type, story: initial, role, options }: { type: Sto
                 <Field label="Tags" htmlFor="story-tags"><TagInput id="story-tags" value={form.tagNames} onChange={(tagNames) => update({ tagNames })} /></Field>
                 {canPublish && type === "NEWS" && (
                   <div className="border-t border-border pt-2">
-                    <Toggle label="Breaking news" hint="Shows in the moving strip at the top for 6 hours after publishing" checked={form.isBreaking} onChange={(isBreaking) => update({ isBreaking })} />
-                    <Toggle label="Lead story" hint="Shows large on the home page" checked={form.isFeatured} onChange={(isFeatured) => update({ isFeatured })} />
+                    <Toggle label="Show in hero (हीरो में लगाएँ)" hint="The big story at the top of the home page" checked={form.isFeatured} onChange={(isFeatured) => update({ isFeatured, extra: { ...form.extra, ...heroTimes(isFeatured && status === "PUBLISHED") } })} />
+                    {form.isFeatured && (
+                      <div className="mb-3 space-y-3 pl-8">
+                        <HeroTime id="hero-from" label="From" value={form.extra.heroFrom} onChange={(heroFrom) => update({ extra: { ...form.extra, heroFrom } })} />
+                        <HeroTime id="hero-until" label="Until" value={form.extra.heroUntil} onChange={(heroUntil) => update({ extra: { ...form.extra, heroUntil } })} />
+                        <p className="text-sm text-muted">Indian time. If empty, it starts when the story is published and stays for 12 hours. If two stories are in the hero, the one that started last is the big one.</p>
+                      </div>
+                    )}
+                    <Toggle label="Breaking news (ब्रेकिंग)" hint={form.isBreaking && status === "PUBLISHED" && story?.isBreaking && story.breakingUntil ? `One line at the top. Goes away by itself: ${istDateTime(story.breakingUntil)}` : "One line at the top. Goes away by itself after 6 hours"} checked={form.isBreaking} onChange={(isBreaking) => update({ isBreaking })} />
                   </div>
                 )}
               </div>
@@ -353,6 +371,23 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand" />
       <span className="text-[15px] font-semibold leading-tight">{label}<span className="block text-sm font-normal text-muted">{hint}</span></span>
     </label>
+  );
+}
+
+const HERO_HOURS = 12;
+
+/** On a story that is already public the turn starts now. On a draft the times stay empty and count from publishing. */
+function heroTimes(startNow: boolean): { heroFrom: string; heroUntil: string } {
+  if (!startNow) return { heroFrom: "", heroUntil: "" };
+  const now = Date.now();
+  return { heroFrom: new Date(now).toISOString(), heroUntil: new Date(now + HERO_HOURS * 3600_000).toISOString() };
+}
+
+function HeroTime({ id, label, value, onChange }: { id: string; label: string; value?: string; onChange: (iso: string) => void }) {
+  return (
+    <Field label={label} htmlFor={id}>
+      <Input id={id} type="datetime-local" value={value ? toLocalInput(value) : ""} onChange={(event) => onChange(event.target.value ? fromLocalInput(event.target.value) ?? "" : "")} />
+    </Field>
   );
 }
 

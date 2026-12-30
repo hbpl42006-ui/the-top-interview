@@ -50,8 +50,9 @@ export function HighlightsManager({
       {error && <Notice>{error}</Notice>}
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <HighlightSection
-          title="Lead stories (Homepage)"
-          description="Featured prominently at the top of the home page."
+          title="Hero (top of the home page)"
+          description="The story added last is the big one. Each stays for 12 hours; choose other times in the story itself."
+          until="heroUntil"
           rows={data.isFeatured}
           candidates={candidates.filter((s) => !data.isFeatured.some((f) => f.id === s.id))}
           selected={pickFeatured}
@@ -61,8 +62,9 @@ export function HighlightsManager({
           busy={busy}
         />
         <HighlightSection
-          title="Breaking news ticker"
-          description="Shown in the scrolling Breaking strip below the header for 6 hours after publishing."
+          title="Breaking news"
+          description="One line below the header. It shows the newest one and goes away 6 hours after you add it."
+          until="breakingUntil"
           rows={data.isBreaking}
           candidates={candidates.filter((s) => !data.isBreaking.some((f) => f.id === s.id))}
           selected={pickBreaking}
@@ -79,6 +81,7 @@ export function HighlightsManager({
 function HighlightSection({
   title,
   description,
+  until,
   rows,
   candidates,
   selected,
@@ -89,6 +92,7 @@ function HighlightSection({
 }: {
   title: string;
   description: string;
+  until: "heroUntil" | "breakingUntil";
   rows: StoryRow[];
   candidates: StoryRow[];
   selected: string;
@@ -125,7 +129,7 @@ function HighlightSection({
                   {story.title || story.titleHi || "Untitled"}
                 </Link>
                 <p className="text-xs text-muted">
-                  {story.publishedAt ? istDateTime(story.publishedAt) : "Published"}
+                  {story[until] ? `Until ${istDateTime(story[until])}` : "Published"}
                 </p>
               </div>
               <button

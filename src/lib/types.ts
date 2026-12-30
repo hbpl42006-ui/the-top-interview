@@ -48,7 +48,15 @@ export interface StateInfo {
   storyCount: number;
 }
 
-export interface NewsArticle {
+/** What the line under a photo says. */
+export interface PhotoNote {
+  imageCaption?: string;
+  imageCredit?: string;
+  /** An old or symbolic photo. */
+  filePhoto?: boolean;
+}
+
+export interface NewsArticle extends PhotoNote {
   id: string;
   slug: string;
   type: ContentType;
@@ -56,6 +64,8 @@ export interface NewsArticle {
   subheadline: string;
   category: Category;
   location?: string;
+  /** The chosen place; `location` may be a hand-written one. */
+  city?: string;
   state?: string;
   image: string;
   videoUrl?: string;
@@ -76,17 +86,20 @@ export interface NewsArticle {
   updatedAt?: string;
   tags: string[];
   isBreaking?: boolean;
-  isFeatured?: boolean;
+  /** Start of its turn as the big story on the home page. Only set during that turn. */
+  heroFrom?: string;
   factCheck?: "Verified" | "Under Review" | "Disputed";
   contentLabel?: "News" | "Opinion" | "Sponsored";
   readMinutes: number;
 }
 
-export interface GroundReport {
+export interface GroundReport extends PhotoNote {
   id: string;
   slug: string;
   headline: string;
   location: string;
+  /** The chosen place; `location` may be a hand-written one. */
+  city: string;
   state: string;
   reporter: string;
   reporterName: string;
@@ -173,7 +186,7 @@ export interface Video {
   isShort?: boolean;
 }
 
-export interface SpecialReport {
+export interface SpecialReport extends PhotoNote {
   slug: string;
   title: string;
   dek: string;

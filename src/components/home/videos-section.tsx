@@ -1,12 +1,16 @@
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { VideoCard } from "@/components/cards/video-card";
-import { getAllVideos } from "@/lib/data/videos";
+import { getAllVideos, getPodcastVideos } from "@/lib/data/videos";
+import { getHero } from "@/lib/data/hero";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function VideosSection() {
   const dict = getDictionary(await getLocale());
-  const videos = await getAllVideos(8);
+  const [{ shown }, podcasts, all] = await Promise.all([getHero(), getPodcastVideos(4), getAllVideos(20)]);
+  // The podcasts have their own section below.
+  const elsewhere = new Set([...shown, ...podcasts.map((v) => `/video/${v.slug}`)]);
+  const videos = all.filter((v) => !elsewhere.has(`/video/${v.slug}`)).slice(0, 8);
   if (videos.length === 0) return null;
 
   return (

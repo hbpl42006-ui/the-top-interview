@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, Search } from "lucide-react";
+import { Megaphone, Menu, X, Search } from "lucide-react";
 import { MAIN_NAV } from "@/lib/constants";
 import { Logo } from "@/components/layout/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -45,12 +45,12 @@ export function Header({ hidden = [] }: { hidden?: string[] }) {
 
           <div className="flex items-center justify-end gap-1">
             <LanguageToggle className="mr-1 hidden sm:flex" />
-            <ThemeToggle />
+            <div className="hidden sm:block"><ThemeToggle /></div>
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={dict.nav.search}
-              className="hidden h-10 w-10 items-center justify-center rounded-full transition hover:bg-surface-muted sm:flex lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-surface-muted lg:hidden"
             >
               <Search size={19} />
             </button>
@@ -87,14 +87,20 @@ export function Header({ hidden = [] }: { hidden?: string[] }) {
                 );
               })}
             </nav>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label={dict.nav.search}
-              className="-mr-3 flex h-12 w-11 items-center justify-center transition-colors hover:text-brand"
-            >
-              <Search size={19} />
-            </button>
+            <div className="flex items-center gap-2">
+              <Link href="/public-voice" className="slant flex h-9 items-center gap-2 whitespace-nowrap bg-brand px-4 text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark xl:px-5">
+                <Megaphone size={17} aria-hidden className="hidden xl:block" />
+                {dict.mobileNav.sendNews}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label={dict.nav.search}
+                className="-mr-3 flex h-12 w-11 items-center justify-center transition-colors hover:text-brand"
+              >
+                <Search size={19} />
+              </button>
+            </div>
           </div>
         </div>
 
@@ -114,7 +120,10 @@ export function Header({ hidden = [] }: { hidden?: string[] }) {
                 </li>
               ))}
             </ul>
-            <LanguageToggle className="mt-5 w-fit sm:hidden" />
+            <div className="mt-5 flex items-center gap-3 sm:hidden">
+              <LanguageToggle className="w-fit" />
+              <ThemeToggle />
+            </div>
           </nav>
         )}
       </header>

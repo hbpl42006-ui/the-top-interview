@@ -132,13 +132,6 @@ body {
   clip-path: polygon(0.5rem 0, 100% 0, calc(100% - 0.5rem) 100%, 0 100%);
 }
 
-@keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
-}
-.animate-rise {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-
 .no-scrollbar {
   scrollbar-width: none;
 }
@@ -236,26 +229,6 @@ body {
 }
 .story-body img.ProseMirror-selectednode { outline: 3px solid var(--marigold); }
 
-@keyframes ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.animate-ticker {
-  animation: ticker-scroll 48s linear infinite;
-}
-.animate-ticker:hover,
-.animate-ticker:focus-within {
-  animation-play-state: paused;
-}
-
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-.animate-live-pulse {
-  animation: live-pulse 1.4s ease-in-out infinite;
-}
-
 .skeleton {
   background: linear-gradient(90deg, var(--surface-muted) 25%, var(--border) 37%, var(--surface-muted) 63%);
   background-size: 400% 100%;
@@ -283,9 +256,6 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .animate-ticker,
-  .animate-live-pulse,
-  .animate-rise,
   .navigation-progress,
   .skeleton {
     animation: none;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JsonLd, pageMetadata, websiteSchema } from "@/lib/seo";
 import { SITE } from "@/lib/constants";
+import { AreaStrip } from "@/components/home/area-strip";
 import { HeroSection } from "@/components/home/hero-section";
 import { LatestNewsSection } from "@/components/home/latest-news-section";
 import { GroundReportsSection } from "@/components/home/ground-reports-section";
@@ -31,6 +32,7 @@ export default function Home() {
       <h1 className="sr-only">
         {SITE.name}: {SITE.tagline}
       </h1>
+      <AreaStrip />
       <HeroSection />
       <Suspense fallback={null}>
         <LatestNewsSection />

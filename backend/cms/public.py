@@ -22,6 +22,17 @@ def city_detail(city):
     return {'name': city.name, 'state': {'name': city.state.name}} if city else None
 
 
+def extra_field(name, default=None):
+    class Field(serializers.Field):
+        def __init__(self, **kwargs):
+            super().__init__(source='*', read_only=True, **kwargs)
+
+        def to_representation(self, obj):
+            value = obj.extra.get(name)
+            return default if value in (None, '') else value
+    return Field()
+
+
 class StorySerializer(serializers.ModelSerializer):
     """Fields every story type shares. `body` is plain text for older clients; `bodyHtml` is the real body."""
     LIST_ONLY_OMITS = ('body', 'bodyHtml', 'metaTitle', 'metaDescription', 'ogImage')
@@ -32,12 +43,16 @@ class StorySerializer(serializers.ModelSerializer):
     reporterDetail = serializers.SerializerMethodField()
     cityDetail = serializers.SerializerMethodField()
     locationLabel = serializers.SerializerMethodField()
+    imageCaption = extra_field('imageCaption')
+    imageCredit = extra_field('imageCredit')
+    filePhoto = extra_field('filePhoto', False)
 
     class Meta:
         model = Content
         fields = (
             'id', 'slug', 'titleHi', 'excerpt', 'body', 'bodyHtml', 'imageAlt', 'status', 'views', 'publishedAt',
             'updatedAt', 'createdAt', 'reporterDetail', 'cityDetail', 'locationLabel', 'metaTitle', 'metaDescription', 'ogImage',
+            'imageCaption', 'imageCredit', 'filePhoto',
         )
 
     def get_fields(self):
@@ -66,17 +81,6 @@ class StorySerializer(serializers.ModelSerializer):
         return label or (obj.primary_city.name if obj.primary_city else None)
 
 
-def extra_field(name, default=None):
-    class Field(serializers.Field):
-        def __init__(self, **kwargs):
-            super().__init__(source='*', read_only=True, **kwargs)
-
-        def to_representation(self, obj):
-            value = obj.extra.get(name)
-            return default if value in (None, '') else value
-    return Field()
-
-
 class NewsSerializer(StorySerializer):
     LIST_ONLY_OMITS = StorySerializer.LIST_ONLY_OMITS + ('quoteText', 'quoteAttribution', 'keyPoints')
 
@@ -90,6 +94,9 @@ class NewsSerializer(StorySerializer):
     quoteAttribution = extra_field('quoteAttribution')
     keyPoints = extra_field('keyPoints')
     readerCredit = serializers.SerializerMethodField()
+    breakingUntil = serializers.DateTimeField(source='breaking_until')
+    heroFrom = serializers.SerializerMethodField()
+    heroUntil = serializers.SerializerMethodField()
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     city = serializers.SerializerMethodField()
@@ -98,7 +105,7 @@ class NewsSerializer(StorySerializer):
     class Meta(StorySerializer.Meta):
         fields = StorySerializer.Meta.fields + (
             'headline', 'image', 'subheadline', 'videoUrl', 'contentLabel', 'factCheck', 'quoteText', 'quoteAttribution',
-            'keyPoints', 'readerCredit', 'isBreaking', 'isFeatured', 'readMinutes', 'category', 'tags', 'city', 'reporter',
+            'keyPoints', 'readerCredit', 'isBreaking', 'breakingUntil', 'isFeatured', 'heroFrom', 'heroUntil', 'readMinutes', 'category', 'tags', 'city', 'reporter',
         )
 
     def get_fields(self):
@@ -110,6 +117,12 @@ class NewsSerializer(StorySerializer):
 
     def get_city(self, obj):
         return city_detail(obj.primary_city)
+
+    def get_heroFrom(self, obj):
+        return obj.hero_window[0] if obj.hero_window else None
+
+    def get_heroUntil(self, obj):
+        return obj.hero_window[1] if obj.hero_window else None
 
     get_reporter = StorySerializer.get_reporterDetail
 
@@ -202,7 +215,7 @@ class LiveStoryViewSet(viewsets.ReadOnlyModelViewSet):
     # query parameter -> model lookup
     text_filters = {
         'slug': 'slug', 'category__name': 'category__name', 'reporter__slug': 'reporter__slug',
-        'city__state__name': 'locationLinks__city__state__name',
+        'city__state__name': 'locationLinks__city__state__name', 'city__name': 'locationLinks__city__name',
     }
     bool_filters = ('isBreaking', 'isFeatured')
     orderings = {'views', '-views', 'publishedAt', '-publishedAt'}

@@ -1,6 +1,6 @@
 import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { SpecialReport } from "@/lib/types";
-import { safeImageUrl } from "@/lib/media-url";
+import { mapPhotoNote, safeImageUrl } from "@/lib/media-url";
 
 function mapSpecialReport(s: any): SpecialReport {
   return {
@@ -16,6 +16,7 @@ function mapSpecialReport(s: any): SpecialReport {
     metaDescription: s.metaDescription || undefined,
     ogImage: s.ogImage || undefined,
     image: safeImageUrl(s.image),
+    ...mapPhotoNote(s),
     location: s.location,
     publishedAt: s.publishedAt || s.createdAt,
     chapters: s.chapters || [],

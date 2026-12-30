@@ -1,4 +1,5 @@
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.text import slugify
 from rest_framework import serializers
 
@@ -20,6 +21,10 @@ TEXT_KEYS = {
     'INTERVIEW': {'guestName', 'guestDesignation', 'guestPhoto', 'videoUrl', 'duration', 'interviewCategory'},
     'SPECIAL_REPORT': {'seriesName', 'locationLabel'},
 }
+# Every type that shows its cover photo on the page.
+for _type in ('NEWS', 'GROUND_REPORT', 'SPECIAL_REPORT'):
+    TEXT_KEYS[_type] |= {'imageCaption', 'imageCredit'}
+HERO_TIMES = ('heroFrom', 'heroUntil')
 URL_KEYS = {'videoUrl', 'guestPhoto'}
 CHOICES = {
     'contentLabel': {'NEWS', 'OPINION', 'SPONSORED'},
@@ -47,6 +52,18 @@ def clean_extra(story_type, value, current):
         if key in CHOICES and text not in CHOICES[key]:
             raise serializers.ValidationError(f'Unknown value for {key}.')
         result[key] = text
+    if story_type != 'INTERVIEW' and 'filePhoto' in value:
+        result['filePhoto'] = value['filePhoto'] is True
+    if story_type == 'NEWS':
+        for key in HERO_TIMES:
+            if key in value:
+                time = parse_datetime(str(value[key] or ''))
+                if value[key] and (not time or timezone.is_naive(time)):
+                    raise serializers.ValidationError('Choose a valid date and time.')
+                result[key] = time.isoformat() if time else ''
+        if result.get('heroFrom') and result.get('heroUntil'):
+            if parse_datetime(result['heroUntil']) <= parse_datetime(result['heroFrom']):
+                raise serializers.ValidationError('The hero end time must be after its start time.')
     if story_type == 'NEWS' and 'keyPoints' in value:
         result['keyPoints'] = [str(p).strip()[:500] for p in (value['keyPoints'] or []) if str(p).strip()][:12]
     if story_type == 'SPECIAL_REPORT':
@@ -66,14 +83,23 @@ class ContentListSerializer(serializers.ModelSerializer):
     reporter = serializers.SerializerMethodField()
     locations = serializers.SerializerMethodField()
     canEdit = serializers.SerializerMethodField()
+    breakingUntil = serializers.DateTimeField(source='breaking_until', read_only=True)
+    heroUntil = serializers.SerializerMethodField()
 
     class Meta:
         model = Content
         fields = (
             'id', 'type', 'slug', 'title', 'titleHi', 'image', 'imageAlt', 'status', 'displayStatus', 'publishedAt',
             'isBreaking', 'isFeatured', 'category', 'reporter', 'locations', 'views', 'createdAt', 'updatedAt',
-            'deletedAt', 'canEdit',
+            'deletedAt', 'canEdit', 'breakingUntil', 'heroUntil',
         )
+
+    def to_representation(self, obj):
+        # The switches show what readers see now, so they go off by themselves when the time is over.
+        return {**super().to_representation(obj), 'isBreaking': obj.still_breaking, 'isFeatured': obj.still_hero}
+
+    def get_heroUntil(self, obj):
+        return obj.hero_window[1] if obj.hero_window else None
 
     def get_category(self, obj):
         return {'id': obj.category.id, 'name': obj.category.name} if obj.category else None
@@ -180,10 +206,21 @@ class ContentSerializer(ContentListSerializer):
         # Drop cached rows so the response shows what was just saved.
         content._prefetched_objects_cache = {}
 
+    def _pop_flags(self, data):
+        return {key: data.pop(key) for key in ('isBreaking', 'isFeatured') if key in data}
+
+    def _set_flags(self, content, flags):
+        if 'isBreaking' in flags:
+            services.set_breaking(content, flags['isBreaking'])
+        if 'isFeatured' in flags:
+            services.set_hero(content, flags['isFeatured'])
+
     def create(self, validated_data):
         locations = validated_data.pop('locationIds', None)
         tag_names = validated_data.pop('tagNames', None)
+        flags = self._pop_flags(validated_data)
         content = Content(**validated_data)
+        self._set_flags(content, flags)
         content.slug = content.slug or services.unique_slug(content.type, content.title, content.id)
         content.readMinutes = read_minutes(content.body)
         content.save()
@@ -196,8 +233,10 @@ class ContentSerializer(ContentListSerializer):
         if validated_data.get('slug') == '':
             # Blank means "make it from the title".
             validated_data['slug'] = services.unique_slug(instance.type, validated_data.get('title', instance.title), instance.id)
+        flags = self._pop_flags(validated_data)
         for key, value in validated_data.items():
             setattr(instance, key, value)
+        self._set_flags(instance, flags)
         instance.readMinutes = read_minutes(instance.body)
         instance.updatedAt = timezone.now()
         instance.save()

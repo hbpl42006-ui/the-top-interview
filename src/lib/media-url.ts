@@ -1,7 +1,10 @@
-const LOCAL_IMAGE_FALLBACK = "/logo.png";
+import type { PhotoNote } from "@/lib/types";
+
+/** What a story without a photo gets. */
+export const NO_IMAGE = "/logo.png";
 
 /** Keeps malformed or empty API media values away from next/image. */
-export function safeImageUrl(value: unknown, fallback = LOCAL_IMAGE_FALLBACK): string {
+export function safeImageUrl(value: unknown, fallback = NO_IMAGE): string {
   if (typeof value !== "string" || !value.trim()) return fallback;
 
   const candidate = value.trim();
@@ -13,4 +16,8 @@ export function safeImageUrl(value: unknown, fallback = LOCAL_IMAGE_FALLBACK): s
   } catch {
     return fallback;
   }
+}
+
+export function mapPhotoNote(row: { imageCaption?: string | null; imageCredit?: string | null; filePhoto?: boolean }): PhotoNote {
+  return { imageCaption: row.imageCaption || undefined, imageCredit: row.imageCredit || undefined, filePhoto: row.filePhoto === true };
 }

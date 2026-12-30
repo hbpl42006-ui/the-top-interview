@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Newspaper, PlaySquare, Mic2, Search } from "lucide-react";
+import { Home, Newspaper, PlaySquare, Mic2, Megaphone } from "lucide-react";
 import { useLanguage } from "@/components/providers/language-provider";
 import { cn } from "@/lib/utils";
 
-const ICONS = { home: Home, newspaper: Newspaper, play: PlaySquare, mic: Mic2, search: Search };
+const ICONS = { home: Home, newspaper: Newspaper, play: PlaySquare, mic: Mic2, megaphone: Megaphone };
 
 const ITEMS = [
   { key: "home", href: "/", icon: "home" },
   { key: "news", href: "/news", icon: "newspaper" },
+  { key: "sendNews", href: "/public-voice", icon: "megaphone" },
   { key: "videos", href: "/videos", icon: "play" },
   { key: "podcasts", href: "/podcasts", icon: "mic" },
-  { key: "search", href: "/search", icon: "search" },
 ] as const;
 
 export function MobileBottomNav({ hidden = [] }: { hidden?: string[] }) {
@@ -31,8 +31,8 @@ export function MobileBottomNav({ hidden = [] }: { hidden?: string[] }) {
               <Link
                 href={item.href}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 py-2 text-sm font-semibold transition-colors",
-                  active ? "text-brand" : "text-muted"
+                  "flex flex-col items-center gap-0.5 whitespace-nowrap py-2 text-sm font-semibold transition-colors",
+                  item.key === "sendNews" ? "bg-brand text-white" : active ? "text-brand" : "text-muted"
                 )}
               >
                 <Icon size={20} />

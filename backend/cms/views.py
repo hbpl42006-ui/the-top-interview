@@ -124,10 +124,10 @@ class ContentViewSet(viewsets.ModelViewSet):
         data.pop('isFeatured', None)
         data.pop('reporter', None)
         extra = data.get('extra')
-        if extra and content:
-            extra['factCheck'] = content.extra.get('factCheck', '')
-        elif extra:
-            extra.pop('factCheck', None)
+        for key in ('factCheck', 'heroFrom', 'heroUntil') if extra else ():
+            extra.pop(key, None)
+            if content and key in content.extra:
+                extra[key] = content.extra[key]
         profile = Reporter.objects.filter(user=user).first()
         return {} if content else {'reporter': profile}
 

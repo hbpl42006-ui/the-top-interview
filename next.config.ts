@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    // 60 is for the lead photo: hardly visible on a phone, and about a quarter smaller.
+    qualities: [60, 75],
     remotePatterns: [
       { protocol: "https", hostname: "picsum.photos" },
       { protocol: "https", hostname: "i.pravatar.cc" },

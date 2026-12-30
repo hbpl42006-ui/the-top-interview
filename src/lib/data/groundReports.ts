@@ -1,6 +1,6 @@
 import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { GroundReport } from "@/lib/types";
-import { safeImageUrl } from "@/lib/media-url";
+import { mapPhotoNote, safeImageUrl } from "@/lib/media-url";
 
 function mapGroundReport(g: any): GroundReport {
   return {
@@ -8,11 +8,13 @@ function mapGroundReport(g: any): GroundReport {
     slug: g.slug,
     headline: g.headline,
     location: g.locationLabel || "",
+    city: g.cityDetail?.name || "",
     state: g.cityDetail?.state?.name || "",
     reporter: g.reporterDetail?.slug || "",
     reporterName: g.reporterDetail?.name || "",
     category: "Ground Reports",
     image: safeImageUrl(g.image),
+    ...mapPhotoNote(g),
     videoUrl: g.videoUrl ?? undefined,
     excerpt: g.excerpt,
     bodyHtml: g.bodyHtml ?? "",

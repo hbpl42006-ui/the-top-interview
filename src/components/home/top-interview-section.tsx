@@ -2,11 +2,13 @@ import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { InterviewCard } from "@/components/cards/interview-card";
 import { getLatestInterviews } from "@/lib/data/interviews";
+import { getHero } from "@/lib/data/hero";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function TopInterviewSection() {
   const dict = getDictionary(await getLocale());
-  const items = await getLatestInterviews(4);
+  const [{ shown }, latest] = await Promise.all([getHero(), getLatestInterviews(5)]);
+  const items = latest.filter((i) => !shown.has(`/interview/${i.slug}`)).slice(0, 4);
   if (items.length === 0) return null;
 
   return (

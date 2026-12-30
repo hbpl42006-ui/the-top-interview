@@ -2,13 +2,31 @@
 
 import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
-import { cn } from "@/lib/utils";
+import { NO_IMAGE } from "@/lib/media-url";
+import { cn, textLang } from "@/lib/utils";
 
-/** next/image that turns into a plain coloured card when the photo cannot be loaded. `dark` is for photos with white text on top. */
-export default function SafeImage({ dark = false, ...props }: ImageProps & { dark?: boolean }) {
+interface Props extends ImageProps {
+  /** For photos with white text on top. */
+  dark?: boolean;
+  /** Written on the card, for example the place of the story. Also makes a card when the story has no photo at all. */
+  cardText?: string;
+}
+
+/** next/image that turns into a plain coloured card when the photo cannot be loaded. */
+export default function SafeImage({ dark = false, cardText, ...props }: Props) {
   const [failedSrc, setFailedSrc] = useState<ImageProps["src"] | null>(null);
 
-  if (failedSrc !== props.src) return <Image {...props} alt={props.alt} onError={() => setFailedSrc(props.src)} />;
+  const missing = Boolean(cardText) && props.src === NO_IMAGE;
+  if (!missing && failedSrc !== props.src) return <Image {...props} alt={props.alt} onError={() => setFailedSrc(props.src)} />;
+
+  if (cardText) {
+    return (
+      <span className="absolute inset-0 flex flex-col justify-center bg-marigold px-5 text-ink lg:px-12">
+        <span className="slant mb-2 h-2 w-18 bg-[#c4122f] lg:mb-4 lg:h-3 lg:w-32" />
+        <span lang={textLang(cardText)} className="headline text-[2.1rem] lg:text-7xl">{cardText}</span>
+      </span>
+    );
+  }
 
   return (
     <span

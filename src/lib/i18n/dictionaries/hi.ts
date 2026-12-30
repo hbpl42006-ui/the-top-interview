@@ -21,7 +21,7 @@ export const hi: Dictionary = {
     news: "न्यूज़",
     videos: "वीडियो",
     podcasts: "पॉडकास्ट",
-    search: "खोजें",
+    sendNews: "खबर भेजें",
   },
   breakingTicker: { label: "ब्रेकिंग" },
   searchOverlay: {
@@ -39,13 +39,6 @@ export const hi: Dictionary = {
     subscribe: "सब्सक्राइब करें",
     subscribing: "...",
     subscribed: "आपने सब्सक्राइब कर लिया है। अपना इनबॉक्स देखें।",
-  },
-  floatingTip: {
-    button: "हमें खबर भेजें",
-    eyebrow: "पब्लिक वॉइस",
-    heading: "हमें खबर भेजें",
-    description: "कोई खबर, स्थानीय समस्या या स्टोरी आइडिया सीधे हमारी एडिटोरियल टीम के साथ साझा करें।",
-    close: "बंद करें",
   },
   footer: {
     tagline: "ज़मीन से खबर। वो आवाज़ें जो मायने रखती हैं।",
@@ -79,7 +72,8 @@ export const hi: Dictionary = {
     readFullStory: "पूरी खबर पढ़ें",
     allEpisodes: "सभी एपिसोड",
     allReports: "सभी रिपोर्ट्स",
-    moreTopStories: "और बड़ी खबरें",
+    filePhoto: "फाइल फोटो",
+    photoBy: "फोटो",
     groundReportTag: "🔴 ग्राउंड रिपोर्ट",
     allFilter: "सभी",
     nothingYet: "यहाँ अभी कोई स्टोरी नहीं है। कृपया बाद में फिर देखें।",
@@ -111,6 +105,8 @@ export const hi: Dictionary = {
   },
   pagination: { pageLabel: "पेज", ofLabel: "में से" },
   home: {
+    areas: { label: "अपना इलाका चुनें", all: "सभी" },
+    hero: { interview: "इंटरव्यू", podcast: "पॉडकास्ट" },
     fromTheGround: {
       eyebrow: "ग्राउंड से",
       quote: "“हम असल में क्या हो रहा है, यह समझने के लिए मौके पर पहुंचे।”",

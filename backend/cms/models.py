@@ -1,10 +1,18 @@
+from datetime import timedelta
+
 import cuid
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 from submissions.storage import private_storage
+
+
+# How long a story keeps its place on the home page unless the editor picks an end time.
+BREAKING_FOR = timedelta(hours=6)
+HERO_FOR = timedelta(hours=12)
 
 
 class StoryType(models.TextChoices):
@@ -98,6 +106,34 @@ class Content(models.Model):
         if self.is_scheduled:
             return 'SCHEDULED'
         return 'NEEDS_INFO' if self.status == StoryStatus.DRAFT and self.reviewNote else self.status
+
+    def _extra_time(self, key):
+        value = parse_datetime(str(self.extra.get(key) or ''))
+        return value if value and timezone.is_aware(value) else None
+
+    @property
+    def breaking_until(self):
+        """Six hours from when an editor marked it, or from publishing when that is later."""
+        if not self.isBreaking or not self.publishedAt:
+            return None
+        return max(self._extra_time('breakingAt') or self.publishedAt, self.publishedAt) + BREAKING_FOR
+
+    @property
+    def hero_window(self):
+        """(start, end) of its turn as the big story, or None."""
+        if not self.isFeatured or not self.publishedAt:
+            return None
+        start = max(self._extra_time('heroFrom') or self.publishedAt, self.publishedAt)
+        return start, self._extra_time('heroUntil') or start + HERO_FOR
+
+    @property
+    def still_breaking(self):
+        """False once the time is over, although the stored switch stays on."""
+        return self.isBreaking and not (self.breaking_until and self.breaking_until <= timezone.now())
+
+    @property
+    def still_hero(self):
+        return self.isFeatured and not (self.hero_window and self.hero_window[1] <= timezone.now())
 
     @property
     def primary_city(self):

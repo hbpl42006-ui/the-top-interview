@@ -144,7 +144,7 @@ class PasswordView(APIView):
 
 
 class HighlightsView(APIView):
-    """The large stories on the home page and the moving "Breaking" strip."""
+    """The large story on the home page and the "Breaking" line."""
     permission_classes = [perms.requires(perms.CONTENT_PUBLISH)]
     WORDS = {
         ('isFeatured', True): 'made a lead story', ('isFeatured', False): 'removed from lead stories',
@@ -155,10 +155,11 @@ class HighlightsView(APIView):
         news = Content.objects.filter(type=StoryType.NEWS).select_related('category', 'reporter').prefetch_related('locationLinks__city').defer('body')
         shown = news.live() | news.scheduled()
         context = {'request': request}
-        return Response({
-            field: s.ContentListSerializer(shown.filter(**{field: True}).order_by('-publishedAt'), many=True, context=context).data
-            for field in ('isFeatured', 'isBreaking')
-        })
+        rows = {
+            'isFeatured': [story for story in shown.filter(isFeatured=True).order_by('-publishedAt') if story.still_hero],
+            'isBreaking': [story for story in shown.filter(isBreaking=True).order_by('-publishedAt') if story.still_breaking],
+        }
+        return Response({field: s.ContentListSerializer(stories, many=True, context=context).data for field, stories in rows.items()})
 
     def post(self, request):
         field, value = request.data.get('field'), request.data.get('on')
@@ -167,8 +168,8 @@ class HighlightsView(APIView):
         story = Content.objects.filter(pk=request.data.get('id'), type=StoryType.NEWS, status=StoryStatus.PUBLISHED, deletedAt__isnull=True).first()
         if not story:
             raise ValidationError({'detail': 'Choose a published news story.'})
-        setattr(story, field, value)
-        story.save(update_fields=[field])
+        (services.set_hero if field == 'isFeatured' else services.set_breaking)(story, value)
+        story.save(update_fields=[field, 'extra'])
         services.log(request.user, self.WORDS[field, value], story)
         return self.get(request)
 

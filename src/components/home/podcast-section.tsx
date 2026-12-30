@@ -4,11 +4,13 @@ import { Container } from "@/components/ui/container";
 import { VideoCard } from "@/components/cards/video-card";
 import { getPodcastVideos } from "@/lib/data/videos";
 import { SITE } from "@/lib/constants";
+import { getHero } from "@/lib/data/hero";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function PodcastSection() {
   const dict = getDictionary(await getLocale());
-  const videos = await getPodcastVideos(3);
+  const [{ shown }, podcasts] = await Promise.all([getHero(), getPodcastVideos(4)]);
+  const videos = podcasts.filter((v) => !shown.has(`/video/${v.slug}`)).slice(0, 3);
   if (videos.length === 0) return null;
 
   return (

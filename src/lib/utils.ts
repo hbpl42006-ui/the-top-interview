@@ -40,6 +40,15 @@ export function timeAgo(iso: string): string {
   return formatDate(iso);
 }
 
+/** "2 hours ago" on the first day, the full date after that, in the reader's language. */
+export function storyTime(iso: string, locale: "en" | "hi"): string {
+  const minutes = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+  const ago = new Intl.RelativeTimeFormat(locale === "hi" ? "hi-IN" : "en-IN");
+  if (minutes < 60) return ago.format(-minutes, "minute");
+  if (minutes < 24 * 60) return ago.format(-Math.floor(minutes / 60), "hour");
+  return new Date(iso).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { timeZone: IST, day: "numeric", month: "long", year: "numeric" });
+}
+
 export function formatViews(n: number): string {
   if (n >= 10000000) return `${(n / 10000000).toFixed(1)}Cr`;
   if (n >= 100000) return `${(n / 100000).toFixed(1)}L`;

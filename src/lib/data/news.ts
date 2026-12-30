@@ -1,6 +1,6 @@
 import { fetchApi, fetchStory, publishedRows } from "@/lib/api/client";
 import { NewsArticle, Category, ContentType } from "@/lib/types";
-import { safeImageUrl } from "@/lib/media-url";
+import { mapPhotoNote, safeImageUrl } from "@/lib/media-url";
 
 // The API sends enum codes; the site shows these labels. Unknown codes show no label.
 const FACT_CHECK_LABELS: Record<string, NewsArticle["factCheck"]> = {
@@ -14,12 +14,19 @@ const CONTENT_LABELS: Record<string, NewsArticle["contentLabel"]> = {
   SPONSORED: "Sponsored",
 };
 
-const BREAKING_MS = 6 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 
-/** "Breaking" ends by itself 6 hours after publishing, even if the editor's switch stays on. */
+/** The API sends the end time. Checked here too, because an answer can be a minute old. */
 function isBreakingNow(a: any): boolean {
-  const age = Date.now() - new Date(a.publishedAt).getTime();
-  return Boolean(a.isBreaking && a.publishedAt) && age >= 0 && age < BREAKING_MS;
+  if (!a.isBreaking || !a.publishedAt) return false;
+  return Date.now() < (a.breakingUntil ? Date.parse(a.breakingUntil) : Date.parse(a.publishedAt) + 6 * HOUR);
+}
+
+function heroStart(a: any): string | undefined {
+  if (!a.isFeatured || !a.publishedAt) return undefined;
+  const start = a.heroFrom ?? a.publishedAt;
+  const end = a.heroUntil ? Date.parse(a.heroUntil) : Date.parse(start) + 12 * HOUR;
+  return Date.parse(start) <= Date.now() && Date.now() < end ? start : undefined;
 }
 
 function mapArticle(a: any): NewsArticle {
@@ -33,6 +40,7 @@ function mapArticle(a: any): NewsArticle {
     subheadline: a.subheadline ?? "",
     category: (a.category?.name || "") as Category,
     location: a.locationLabel || a.city?.name || undefined,
+    city: a.city?.name,
     state: a.city?.state?.name,
     image: safeImageUrl(a.image),
     videoUrl: a.videoUrl ?? undefined,
@@ -51,7 +59,8 @@ function mapArticle(a: any): NewsArticle {
     updatedAt: a.updatedAt,
     tags: (a.tags || []).map((t: any) => t.name),
     isBreaking: isBreakingNow(a),
-    isFeatured: a.isFeatured,
+    heroFrom: heroStart(a),
+    ...mapPhotoNote(a),
     factCheck: FACT_CHECK_LABELS[a.factCheck],
     contentLabel: CONTENT_LABELS[a.contentLabel],
     readMinutes: a.readMinutes,
@@ -85,22 +94,21 @@ export async function getNewsFromReaders(limit = 6): Promise<NewsArticle[]> {
   }
 }
 
-/** Breaking stories of the last 6 hours, newest first. Often empty, and then the strip is hidden. */
-export async function getBreakingNews(): Promise<NewsArticle[]> {
+/** The newest story that is breaking right now. Most of the time there is none. */
+export async function getBreakingNews(): Promise<NewsArticle | undefined> {
   try {
-    const data = await fetchApi<any>('/api/news/articles/?isBreaking=true');
-    const rows = publishedRows<any>(data);
-    return rows.filter(isBreakingNow).slice(0, 6).map(mapArticle);
+    const rows = publishedRows<any>(await fetchApi<any>('/api/news/articles/?isBreaking=true&limit=50&includeTags=false'));
+    return rows.filter(isBreakingNow).map(mapArticle)[0];
   } catch (e) {
-    return [];
+    return undefined;
   }
 }
 
+/** Stories an editor has put in the hero and whose time is running, latest start first. */
 export async function getFeaturedNews(): Promise<NewsArticle[]> {
   try {
-    const data = await fetchApi<any>('/api/news/articles/?isFeatured=true&limit=4&includeTags=false');
-    const rows = publishedRows<any>(data);
-    return rows.slice(0, 4).map(mapArticle);
+    const rows = publishedRows<any>(await fetchApi<any>('/api/news/articles/?isFeatured=true&limit=50&includeTags=false'));
+    return rows.map(mapArticle).filter((a) => a.heroFrom).sort((a, b) => Date.parse(b.heroFrom!) - Date.parse(a.heroFrom!));
   } catch (e) {
     return [];
   }
@@ -114,15 +122,6 @@ export async function getLatestNews(limit = 8): Promise<NewsArticle[]> {
   } catch (e) {
     return [];
   }
-}
-
-/** Lead stories for the homepage: featured first, topped up with the latest so the hero is never empty. */
-export async function getHeroNews(limit = 4): Promise<NewsArticle[]> {
-  const featured = await getFeaturedNews();
-  if (featured.length >= limit) return featured.slice(0, limit);
-  const latest = await getLatestNews(limit * 2);
-  const seen = new Set(featured.map((a) => a.slug));
-  return [...featured, ...latest.filter((a) => !seen.has(a.slug))].slice(0, limit);
 }
 
 export async function getRelatedArticles(article: NewsArticle, limit = 3): Promise<NewsArticle[]> {
@@ -150,6 +149,16 @@ export async function getArticlesByState(state: string): Promise<NewsArticle[]> 
   try {
     const data = await fetchApi<any>(`/api/news/articles/?city__state__name=${encodeURIComponent(state)}`);
     const rows = publishedRows<any>(data);
+    return rows.map(mapArticle);
+  } catch (e) {
+    return [];
+  }
+}
+
+/** `place` is the name it has in the admin panel. */
+export async function getArticlesByPlace(place: string): Promise<NewsArticle[]> {
+  try {
+    const rows = publishedRows<any>(await fetchApi<any>(`/api/news/articles/?city__name=${encodeURIComponent(place)}&limit=50`));
     return rows.map(mapArticle);
   } catch (e) {
     return [];

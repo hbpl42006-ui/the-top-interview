@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from PIL import Image
 
 from accounts.models import Notification
@@ -117,6 +118,82 @@ class HighlightTests(CmsTestCase):
         self.assertEqual(client.post(url, {**body, 'on': False}, format='json').data['isFeatured'], [])
         self.assertEqual(self.as_role('REPORTER').post(url, body, format='json').status_code, 403)
         self.assertEqual(AuditLog.objects.filter(objectId=story.pk).count(), 2)
+
+
+class HomePageTimeTests(CmsTestCase):
+    HIGHLIGHTS = '/api/staff/highlights/'
+
+    def ago(self, **time):
+        return timezone.now() - timedelta(**time)
+
+    def public(self, slug):
+        return self.as_role(None).get(f'/api/news/articles/?slug={slug}').data['results'][0]
+
+    def patch(self, story, role='EDITOR', **body):
+        return self.as_role(role).patch(f'/api/staff/content/{story.pk}/', body, format='json')
+
+    def test_breaking_ends_six_hours_after_it_was_marked(self):
+        story = self.make('a', status='PUBLISHED', publishedAt=self.ago(days=1))
+        self.assertTrue(self.patch(story, isBreaking=True).data['isBreaking'])
+        until = self.public('a')['breakingUntil']
+        self.assertAlmostEqual((parse_datetime(until) - timezone.now()).total_seconds(), 6 * 3600, delta=60)
+        story.refresh_from_db()
+        story.extra['breakingAt'] = self.ago(hours=6, minutes=1).isoformat()
+        story.save()
+        editor = self.as_role('EDITOR')
+        self.assertFalse(editor.get(f'/api/staff/content/{story.pk}/').data['isBreaking'])
+        self.assertEqual(editor.get(self.HIGHLIGHTS).data['isBreaking'], [])
+        # It can be marked again, which starts a new six hours.
+        again = editor.post(self.HIGHLIGHTS, {'id': story.pk, 'field': 'isBreaking', 'on': True}, format='json')
+        self.assertEqual(len(again.data['isBreaking']), 1)
+
+    def test_breaking_of_a_draft_starts_when_it_is_published(self):
+        story = self.make('a', isBreaking=True, extra={'breakingAt': self.ago(days=2).isoformat()})
+        self.assertTrue(story.still_breaking)
+        story.status, story.publishedAt = 'PUBLISHED', self.ago(hours=5)
+        self.assertTrue(story.still_breaking)
+        story.publishedAt = self.ago(hours=7)
+        self.assertFalse(story.still_breaking)
+
+    def test_hero_lasts_twelve_hours_unless_the_editor_picks_times(self):
+        story = self.make('a', status='PUBLISHED', publishedAt=self.ago(days=3))
+        self.patch(story, isFeatured=True)
+        row = self.public('a')
+        self.assertEqual(row['heroUntil'] - row['heroFrom'], timedelta(hours=12))
+        self.assertAlmostEqual((row['heroFrom'] - timezone.now()).total_seconds(), 0, delta=60)
+        start, end = timezone.now() + timedelta(hours=1), timezone.now() + timedelta(hours=3)
+        saved = self.patch(story, extra={'heroFrom': start.isoformat(), 'heroUntil': end.isoformat()})
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(self.public('a')['heroUntil'], end)
+        wrong = self.patch(story, extra={'heroFrom': end.isoformat(), 'heroUntil': start.isoformat()})
+        self.assertEqual(wrong.status_code, 400)
+
+    def test_a_finished_hero_turn_can_start_again(self):
+        old = {'heroFrom': self.ago(days=2).isoformat(), 'heroUntil': self.ago(days=1).isoformat()}
+        story = self.make('a', status='PUBLISHED', publishedAt=self.ago(days=3), isFeatured=True, extra=old)
+        self.assertFalse(self.as_role('EDITOR').get(f'/api/staff/content/{story.pk}/').data['isFeatured'])
+        self.assertTrue(self.patch(story, isFeatured=True).data['isFeatured'])
+        story.refresh_from_db()
+        self.assertGreater(story.hero_window[1], timezone.now() + timedelta(hours=11))
+
+    def test_reporters_cannot_set_hero_times(self):
+        story = self.make('a')
+        end = (timezone.now() + timedelta(days=9)).isoformat()
+        self.assertEqual(self.patch(story, 'REPORTER', extra={'heroUntil': end, 'imageCaption': 'A field'}).status_code, 200)
+        story.refresh_from_db()
+        self.assertEqual(story.extra, {'imageCaption': 'A field'})
+
+    def test_photo_caption_reaches_the_website(self):
+        story = self.make('a', status='PUBLISHED')
+        self.patch(story, extra={'filePhoto': True, 'imageCaption': ' स्तूप ', 'imageCredit': 'Asha'})
+        row = self.public('a')
+        self.assertEqual((row['filePhoto'], row['imageCaption'], row['imageCredit']), (True, 'स्तूप', 'Asha'))
+
+    def test_stories_of_one_place(self):
+        self.make('a', status='PUBLISHED').locationLinks.create(city=self.city)
+        self.make('b', status='PUBLISHED')
+        rows = self.as_role(None).get('/api/news/articles/?city__name=Kushinagar').data['results']
+        self.assertEqual([row['slug'] for row in rows], ['a'])
 
 
 class LibraryTests(CmsTestCase):

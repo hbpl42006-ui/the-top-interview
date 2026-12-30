@@ -1,15 +1,15 @@
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { NewsCard } from "@/components/cards/news-card";
-import { getHeroNews, getLatestNews } from "@/lib/data/news";
+import { getHero } from "@/lib/data/hero";
+import { getLatestNews } from "@/lib/data/news";
 import { getLocale, getDictionary } from "@/lib/i18n";
 
 export async function LatestNewsSection() {
   const dict = getDictionary(await getLocale());
-  // Skip whatever the hero already shows so no story appears twice in a row.
-  const [hero, latest] = await Promise.all([getHeroNews(), getLatestNews(11)]);
-  const shown = new Set(hero.map((a) => a.slug));
-  const [main, ...rest] = latest.filter((a) => !shown.has(a.slug)).slice(0, 7);
+  // Skip whatever the hero already shows so no story appears twice.
+  const [{ shown }, latest] = await Promise.all([getHero(), getLatestNews(11)]);
+  const [main, ...rest] = latest.filter((a) => !shown.has(`/news/${a.slug}`)).slice(0, 7);
   if (!main) return null;
 
   return (

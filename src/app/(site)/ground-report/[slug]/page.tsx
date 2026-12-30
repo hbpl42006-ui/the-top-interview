@@ -5,6 +5,8 @@ import { MapPin, Clock, Mic2 } from "lucide-react";
 import { getGroundReportBySlug, getRelatedGroundReports } from "@/lib/data/groundReports";
 import { getStoryReporter } from "@/lib/data/reporters";
 import { PREVIEW_METADATA, PreviewBanner, PreviewExpired, type StoryPageProps } from "@/components/article/preview";
+import { PhotoCaption } from "@/components/article/photo-caption";
+import { getDictionary, getLocale } from "@/lib/i18n";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/article/breadcrumb";
@@ -125,8 +127,11 @@ export default async function GroundReportPage({ params, searchParams }: StoryPa
         {report.videoUrl ? (
           <VideoEmbed src={report.videoUrl} title={report.headline} />
         ) : (
-          <div className="relative my-6 aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
+          <div className="my-6">
+          <div className="relative aspect-video w-full overflow-hidden rounded-sm bg-surface-muted">
             <Image src={report.image} alt={report.imageAlt || report.headline} fill preload className="object-cover" sizes="(max-width: 1024px) 100vw, 960px" />
+          </div>
+          <PhotoCaption photo={report} dict={getDictionary(await getLocale())} className="mt-2" />
           </div>
         )}
 

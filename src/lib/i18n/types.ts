@@ -24,7 +24,7 @@ export interface Dictionary {
     news: string;
     videos: string;
     podcasts: string;
-    search: string;
+    sendNews: string;
   };
   breakingTicker: {
     label: string;
@@ -44,13 +44,6 @@ export interface Dictionary {
     subscribe: string;
     subscribing: string;
     subscribed: string;
-  };
-  floatingTip: {
-    button: string;
-    eyebrow: string;
-    heading: string;
-    description: string;
-    close: string;
   };
   footer: {
     tagline: string;
@@ -84,7 +77,8 @@ export interface Dictionary {
     readFullStory: string;
     allEpisodes: string;
     allReports: string;
-    moreTopStories: string;
+    filePhoto: string;
+    photoBy: string;
     groundReportTag: string;
     allFilter: string;
     nothingYet: string;
@@ -102,6 +96,8 @@ export interface Dictionary {
     ofLabel: string;
   };
   home: {
+    areas: { label: string; all: string };
+    hero: { interview: string; podcast: string };
     fromTheGround: {
       eyebrow: string;
       quote: string;

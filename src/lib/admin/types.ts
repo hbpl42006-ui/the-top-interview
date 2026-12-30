@@ -24,9 +24,18 @@ export interface StoryRow {
   updatedAt: string;
   deletedAt: string | null;
   canEdit: boolean;
+  /** When it stops by itself. Null while it is off or not published. */
+  breakingUntil: string | null;
+  heroUntil: string | null;
 }
 
 export interface StoryExtra {
+  imageCaption?: string;
+  imageCredit?: string;
+  filePhoto?: boolean;
+  /** ISO times. Empty: from publishing, for 12 hours. */
+  heroFrom?: string;
+  heroUntil?: string;
   subheadline?: string;
   videoUrl?: string;
   contentLabel?: string;
