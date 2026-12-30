@@ -48,5 +48,6 @@ backend/**/__pycache__/
 *.py[cod]
 backend/staticfiles/
 backend/.cache/
+backend/.write-pause*
 backend/db.sqlite3
 backend/private_media/

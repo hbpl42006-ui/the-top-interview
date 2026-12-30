@@ -64,6 +64,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'config.write_pause.WritePauseMiddleware',
     'accounts.django_admin.DjangoAdminGate',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -113,6 +114,9 @@ CACHES = {
         'OPTIONS': {'MAX_ENTRIES': 10000},
     }
 }
+
+# While this file exists, saves and forms are stopped (see config/write_pause.py).
+WRITE_PAUSE_FILE = os.getenv('WRITE_PAUSE_FILE') or BASE_DIR / '.write-pause'
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
